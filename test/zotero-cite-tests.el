@@ -242,6 +242,42 @@ It goes through the completion styles, as the real one does."
       (zotero-cite--search "nash 1960" cache)
       (should (equal (length zc-test--calls) 2)))))
 
+(ert-deftest zc-fold ()
+  (dolist (case '(("Cicerón" . "ciceron") ("ÉTHIQUE" . "ethique") ("e\u0301tica" . "etica")
+                  ("Ἀριστοτέλης" . "αριστοτελης") ("Ångström–Øre" . "angstrom–øre")
+                  ("plain 12" . "plain 12") ("" . "")))
+    ;; Dos veces: la segunda usa los caracteres ya vistos
+    (should (equal (zotero-cite--fold (car case)) (cdr case)))
+    (should (equal (zotero-cite--fold (car case)) (cdr case)))))
+
+(ert-deftest zc-search-index ()
+  "Each work is folded once for each search, whatever is typed."
+  (zc-test-with-zotero
+    (let* ((cache (make-hash-table :test #'equal))
+           (item (car (zotero-cite--hits "cicero" cache)))
+           (index (zotero-cite--indexed item cache)))
+      (should (equal (zotero-cite--index-names index) '("ciceron" "gredos" "perez")))
+      (should (equal (zotero-cite--index-order index) '("ciceron et al." "2001" "Cicero")))
+      (should (eq index (zotero-cite--indexed (copy-alist item) cache)))
+      ;; Una obra sin autor ni año también tiene su índice
+      (setq index (zotero-cite--indexed '((id . "x") (citekey . "Anon") (title . "É")) cache))
+      (should-not (zotero-cite--index-names index))
+      (should (equal (zotero-cite--index-title index) "e"))
+      (should (equal (zotero-cite--index-order index) '("" "" "Anon"))))))
+
+(ert-deftest zc-table-lines-are-copies ()
+  "Changing a line that was given does not change it the next time."
+  (zc-test-with-zotero
+    (let* ((table (car (zotero-cite--table)))
+           (line (car (zc-test--lines "crítica" table))))
+      (put-text-property 0 (length line) 'face 'bold line)
+      (should (eq (get-text-property 0 'face (car (zc-test--lines "crítica kant" table)))
+                  'zotero-cite-author)))))
+
+(ert-deftest zc-without ()
+  (should (equal (zotero-cite--without '("c" "a" "b" "a") '("a" "x")) '("c" "b")))
+  (should (equal (zotero-cite--without '("a") nil) '("a"))))
+
 (ert-deftest zc-table-same-line ()
   "Two works that look the same can both be chosen."
   (zc-test-with-zotero
@@ -656,6 +692,15 @@ ANSWERS are the work to search and then the pages."
         (zotero-cite-insert-reference)
         (should (equal (buffer-string)
                        "Nash. /Giles of Rome: A Pupil of Aquinas/. https://x.org/a_b."))))))
+
+(ert-deftest zc-bibliography-asks-libraries-once ()
+  (zc-test-with-zotero
+    (zc-test-in 'latex "\\cite{Nash1960,Nash1950,Cicero}"
+      (goto-char (point-max))
+      (zotero-cite-insert-bibliography)
+      (should (equal (seq-count (lambda (call) (equal call "user.groups")) zc-test--calls) 1))
+      ;; Al terminar no queda guardado: la próxima vez se pregunta de nuevo
+      (should-not zotero-cite--libraries))))
 
 (ert-deftest zc-bibliography-xml ()
   (zc-test-with-zotero

@@ -3,6 +3,15 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Sin publicar
+
+- La búsqueda responde más rápido cuando aparecen muchas obras: cada una se
+  prepara una sola vez, y no con cada tecla.
+- `zotero-cite-update-bib` y la actualización al guardar tardan menos en los
+  documentos largos, y `zotero-cite-insert-bibliography` le pide a Zotero las
+  bibliotecas una vez, no con cada referencia.
+- Al quitar los acentos, la búsqueda ya no pierde la iota griega.
+
 ## 0.2.3 — 2026-12-30
 
 - El README en español, `README_es.md`, con las mismas capturas.

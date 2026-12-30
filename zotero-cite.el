@@ -205,6 +205,12 @@ system uses to open links."
 ;; Un cliente HTTP mínimo en lugar de url.el: no pasa por ningún proxy, no
 ;; guarda galletas y, si se interrumpe a mitad de una búsqueda, no deja nada.
 
+(defun zotero-cite--content-length (head)
+  "Return the length that HEAD, the headers of an answer, announces, or nil."
+  (let ((case-fold-search t))
+    (and (string-match "^content-length: *\\([0-9]+\\)" head)
+         (string-to-number (match-string 1 head)))))
+
 (defun zotero-cite--parse-response (raw)
   "Return (STATUS BODY) from RAW, an HTTP response in bytes.
 Return nil if it has no complete headers."
@@ -214,8 +220,7 @@ Return nil if it has no complete headers."
            (body (substring raw (+ end 4)))
            (status (and (string-match "\\`HTTP/[0-9.]+ \\([0-9]+\\)" head)
                         (string-to-number (match-string 1 head))))
-           (length (and (string-match "^content-length: *\\([0-9]+\\)" head)
-                        (string-to-number (match-string 1 head)))))
+           (length (zotero-cite--content-length head)))
       ;; (sin Content-Length, el final lo marca el cierre de la conexión)
       (when (and length (>= (length body) length))
         (setq body (substring body 0 length)))
@@ -250,15 +255,11 @@ is nil if the connection broke."
                  (cl-incf size (length text))
                  ;; The length is read only once, when the headers are in
                  (unless needed
-                   (let ((raw (apply #'concat (reverse chunks)))
-                         (case-fold-search t))
+                   (let ((raw (apply #'concat (reverse chunks))))
                      (setq chunks (list raw))
                      (when-let* ((end (string-search "\r\n\r\n" raw)))
-                       (setq needed
-                             (if (string-match "^content-length: *\\([0-9]+\\)"
-                                               (substring raw 0 end))
-                                 (+ end 4 (string-to-number (match-string 1 raw)))
-                               most-positive-fixnum)))))
+                       (let ((length (zotero-cite--content-length (substring raw 0 end))))
+                         (setq needed (if length (+ end 4 length) most-positive-fixnum))))))
                  ;; Ya está todo: no hace falta esperar a que cierre
                  (when (and needed (>= size needed))
                    (funcall finish proc)))
@@ -328,8 +329,15 @@ Lists of strings go as vectors, and objects as alists."
         (signal 'zotero-cite-rpc-error (list (alist-get 'message err)))
       (alist-get 'result answer))))
 
+(defvar zotero-cite--libraries nil
+  "The libraries in use, while a command that needs them many times runs.")
+
 (defun zotero-cite--all-libraries ()
   "Return the libraries in use, as (NAME . ID), the preferred one first."
+  (or zotero-cite--libraries (zotero-cite--ask-libraries)))
+
+(defun zotero-cite--ask-libraries ()
+  "Ask Zotero for its libraries; see `zotero-cite--all-libraries'."
   (let ((all (mapcar (lambda (lib) (cons (alist-get 'name lib) (alist-get 'id lib)))
                      (zotero-cite--rpc "user.groups"))))
     (if zotero-cite-libraries
@@ -402,10 +410,28 @@ Christ (\"429 BC\"), or a date to be cited just as it was written."
      ((and raw (string-match "[0-9]\\{3,4\\}" raw)) (match-string 0 raw))
      (t (or raw "")))))
 
+(defvar zotero-cite--plain-chars (make-hash-table :test #'eql)
+  "Characters outside ASCII already seen, and each one without accents.")
+
 (defun zotero-cite--fold (string)
   "Return STRING in lower case and without accents."
-  (replace-regexp-in-string "[\u0300-\u036f]" ""
-                            (downcase (string-glyph-decompose string))))
+  ;; Descomponer es lento y casi todo es ASCII: solo se descomponen los demás
+  ;; caracteres, y cada uno una sola vez
+  (downcase
+   (replace-regexp-in-string
+    "[^[:ascii:]]"
+    (lambda (text)
+      ;; Without this, the range below would take the Greek iota too: it is the
+      ;; capital of one of its marks (U+0345)
+      (let ((case-fold-search nil)
+            (char (aref text 0)))
+        (or (gethash char zotero-cite--plain-chars)
+            (puthash char
+                     (save-match-data
+                       (replace-regexp-in-string "[\u0300-\u036f]" ""
+                                                 (string-glyph-decompose text)))
+                     zotero-cite--plain-chars))))
+    string t t)))
 
 (defun zotero-cite--text (item)
   "Return the text of ITEM where the words of a search are looked for."
@@ -446,24 +472,58 @@ Christ (\"429 BC\"), or a date to be cited just as it was written."
                                   items)))
         (puthash word items cache)))))
 
-(defun zotero-cite--score (item words)
-  "Say how well ITEM answers to WORDS, already folded; more is better."
-  (let ((names (mapcar #'zotero-cite--fold (zotero-cite--names item)))
-        (key (zotero-cite--fold (zotero-cite--key item)))
-        (year (zotero-cite--fold (zotero-cite--year item)))
-        (title (zotero-cite--fold (zotero-cite--title item))))
+(cl-defstruct (zotero-cite--index (:constructor zotero-cite--index-make)
+                                  (:copier nil))
+  "What a search looks at in a work, already folded.
+ORDER sorts the works of equal score; TEXT is filled when it is needed."
+  names key year title order text)
+
+(defun zotero-cite--indexed (item cache)
+  "Return the index of ITEM, made only once for each CACHE."
+  ;; La clave es una lista: nunca coincide con una palabra buscada
+  (let ((id (list 'work (alist-get 'id item))))
+    (or (gethash id cache)
+        (let ((key (zotero-cite--key item))
+              (year (zotero-cite--year item)))
+          (puthash id
+                   (zotero-cite--index-make
+                    :names (mapcar #'zotero-cite--fold (zotero-cite--names item))
+                    :key (zotero-cite--fold key)
+                    :year (zotero-cite--fold year)
+                    :title (zotero-cite--fold (zotero-cite--title item))
+                    :order (list (zotero-cite--fold (zotero-cite--authors item)) year key))
+                   cache)))))
+
+(defun zotero-cite--score (index words)
+  "Say how well the work of INDEX answers to WORDS, folded; more is better."
+  (let ((names (zotero-cite--index-names index)))
     ;; La clave exacta pesa más que nada; luego el primer autor
     (cl-loop for word in words
-             sum (cond ((equal word key) 8)
+             sum (cond ((equal word (zotero-cite--index-key index)) 8)
                        ((and names (string-prefix-p word (car names))) 4)
                        ((seq-some (lambda (name) (string-prefix-p word name)) names) 3)
-                       ((string-search word year) 2)
-                       ((string-match-p (concat "\\b" (regexp-quote word)) title) 1)
+                       ((string-search word (zotero-cite--index-year index)) 2)
+                       ((string-match-p (concat "\\b" (regexp-quote word))
+                                        (zotero-cite--index-title index))
+                        1)
                        (t 0)))))
+
+(defun zotero-cite--has-words-p (item words hits cache)
+  "Return non-nil if ITEM has all WORDS, in its text or among its HITS.
+HITS are the words that Zotero found it for; CACHE keeps its text."
+  (let ((index (zotero-cite--indexed item cache)))
+    (seq-every-p (lambda (word)
+                   (or (member word hits)
+                       (string-search word
+                                      (or (zotero-cite--index-text index)
+                                          (setf (zotero-cite--index-text index)
+                                                (zotero-cite--text item))))))
+                 words)))
 
 (defun zotero-cite--search (query cache)
   "Return the works that have all the words of QUERY, the best first.
-CACHE is a hash table that keeps the answers of this search."
+CACHE is a hash table that keeps the answers of this search, and the
+index of each work."
   (let* ((words (zotero-cite--words query))
          ;; Las palabras de una letra no se preguntan: traerían la
          ;; biblioteca casi entera
@@ -473,27 +533,24 @@ CACHE is a hash table that keeps the answers of this search."
          (items nil))
     ;; Se anota qué palabras encontró Zotero para cada obra
     (dolist (word asked)
-      (dolist (item (zotero-cite--hits word cache))
-        (let ((id (alist-get 'id item)))
-          (unless (gethash id found) (push item items))
-          (push (zotero-cite--fold word) (gethash id found)))))
+      (let ((plain (zotero-cite--fold word)))
+        (dolist (item (zotero-cite--hits word cache))
+          (let ((id (alist-get 'id item)))
+            (unless (gethash id found) (push item items))
+            (push plain (gethash id found))))))
     ;; Con una sola palabra basta lo que dijo Zotero
     (when (cdr words)
       (setq items (seq-filter
                    (lambda (item)
-                     (let ((hits (gethash (alist-get 'id item) found))
-                           (text (zotero-cite--text item)))
-                       (seq-every-p (lambda (word)
-                                      (or (member word hits) (string-search word text)))
-                                    folded)))
+                     (zotero-cite--has-words-p
+                      item folded (gethash (alist-get 'id item) found) cache))
                    items)))
     (mapcar #'cdr
             (sort (mapcar (lambda (item)
-                            (cons (list (- (zotero-cite--score item folded))
-                                        (zotero-cite--fold (zotero-cite--authors item))
-                                        (zotero-cite--year item)
-                                        (zotero-cite--key item))
-                                  item))
+                            (let ((index (zotero-cite--indexed item cache)))
+                              (cons (cons (- (zotero-cite--score index folded))
+                                          (zotero-cite--index-order index))
+                                    item)))
                           items)
                   :key #'car))))
 
@@ -546,15 +603,21 @@ The same key can exist in two libraries; this one tells them apart.")
 With FINISH, the table first offers to end the citation."
   (let* ((cache (make-hash-table :test #'equal))
          (works (make-hash-table :test #'equal))
+         (lines (make-hash-table :test #'equal))
+         (make (lambda (item)
+                 (let ((line (zotero-cite--candidate item)))
+                   ;; Two works may look the same: the key tells them apart
+                   (when (gethash line works)
+                     (setq line (format "%s [%s, %s]" line (zotero-cite--key item)
+                                        (alist-get 'library item))))
+                   (puthash (substring-no-properties line) item works)
+                   line)))
+         ;; La línea de cada obra se hace una vez; se da una copia, porque
+         ;; quien la muestra puede cambiarle las propiedades
          (add (lambda (item)
-                (let ((line (zotero-cite--candidate item)))
-                  ;; Two works may look the same: the key tells them apart
-                  (when-let* ((other (gethash line works))
-                              ((not (equal (alist-get 'id other) (alist-get 'id item)))))
-                    (setq line (format "%s [%s, %s]" line (zotero-cite--key item)
-                                       (alist-get 'library item))))
-                  (puthash (substring-no-properties line) item works)
-                  line)))
+                (let ((id (alist-get 'id item)))
+                  (copy-sequence (or (gethash id lines)
+                                     (puthash id (funcall make item) lines))))))
          (lookup
           (lambda (query _point)
             (cond
@@ -652,8 +715,9 @@ Non-breaking spaces stay, unlike with `string-clean-whitespace'."
 ;;;; Citations
 
 ;; Toda cita se lee en esta estructura y se escribe desde ella: añadir una obra
-;; o cambiar sus páginas es lo mismo en cualquier sintaxis.  Cada obra citada es una plist: :key, :before, :after y :mark (el guion de
-;; Pandoc que suprime el autor).
+;; o cambiar sus páginas es lo mismo en cualquier sintaxis.  Cada obra citada
+;; es una plist: :key, :before, :after y :mark (el guion de Pandoc que suprime
+;; el autor).
 
 (cl-defstruct (zotero-cite--citation (:constructor zotero-cite--citation-make)
                                      (:copier nil))
@@ -824,6 +888,12 @@ Return its text, or nil if there is none.  Braces inside must match."
   (concat "\\(-?\\)@\\(?:{\\([^}\n]+\\)}\\|\\(" zotero-cite--markdown-plain-key "\\)\\)")
   "Regexp of a key in Markdown: the hyphen, and the key in group 2 or 3.")
 
+(defun zotero-cite--markdown-braced (key)
+  "Return KEY as Markdown writes it: between braces if Pandoc needs them."
+  (if (string-match-p (concat "\\`" zotero-cite--markdown-plain-key "\\'") key)
+      key
+    (concat "{" key "}")))
+
 (defun zotero-cite--split-cites (body regexp)
   "Read BODY, works separated by semicolons, whose keys match REGEXP.
 Return (CITES BEFORE AFTER): the last two are the parts without a
@@ -893,10 +963,7 @@ key at the start and at the end, that Org allows."
                    (after (zotero-cite--label-pages
                            (zotero-cite--check-text (plist-get cite :after)))))
               (concat before (and before " ") (plist-get cite :mark) "@"
-                      (if (or org (string-match-p
-                                   (concat "\\`" zotero-cite--markdown-plain-key "\\'") key))
-                          key
-                        (concat "{" key "}"))
+                      (if org key (zotero-cite--markdown-braced key))
                       (and after (if org " " ", ")) after))))
          (works (mapconcat one (zotero-cite--citation-cites citation) "; ")))
     (if (not org)
@@ -1188,6 +1255,10 @@ If it is the only one, delete the whole citation."
     ("folio" . "fol. ") ("issue" . "no. ") ("sub verbo" . "s.v. "))
   "Abbreviations of the kinds of locator in Zotero's picker.")
 
+(defun zotero-cite--picked (body)
+  "Return the works in BODY, an answer of the picker; nil if it is empty."
+  (and (string-match-p "\\S-" body) (zotero-cite--json body)))
+
 (defun zotero-cite--from-picker (picked)
   "Return PICKED, a work from Zotero's picker, as a cite."
   (let ((locator (zotero-cite--clean (alist-get 'locator picked)))
@@ -1223,7 +1294,7 @@ Emacs can be used meanwhile: the citation goes where point is now."
        (condition-case err
            (progn
              (zotero-cite--check-status status body)
-             (let ((picked (and (string-match-p "\\S-" body) (zotero-cite--json body))))
+             (let ((picked (zotero-cite--picked body)))
                (cond ((null picked) (message "Nothing was chosen in Zotero"))
                      ((not (buffer-live-p (marker-buffer marker)))
                       (message "The buffer of the citation was closed"))
@@ -1241,9 +1312,10 @@ Emacs can be used meanwhile: the citation goes where point is now."
   "Cite at point the works that are selected in Zotero's window.
 If there is only one, ask for its pages, as `zotero-cite-insert' does."
   (interactive "*")
-  (let* ((body (zotero-cite--fetch "/better-bibtex/cayw?selected=1&format=json"))
-         (cites (and (string-match-p "\\S-" body)
-                     (mapcar #'zotero-cite--from-picker (zotero-cite--json body)))))
+  (let ((cites (mapcar #'zotero-cite--from-picker
+                       (zotero-cite--picked
+                        (zotero-cite--fetch
+                         "/better-bibtex/cayw?selected=1&format=json")))))
     (unless cites (user-error "Nothing is selected in Zotero"))
     (when (null (cdr cites))
       (setq cites (list (zotero-cite--read-cite
@@ -1267,12 +1339,10 @@ If there is only one, ask for its pages, as `zotero-cite-insert' does."
       ('reference (zotero-cite--reference item syntax))
       ('range (if after (zotero-cite--cited-range after) ""))
       ('id (zotero-cite--xml-id key))
-      ('key (cond ((eq syntax 'xml) (zotero-cite--xml-escape key))
-                  ((and (eq syntax 'markdown)
-                        (not (string-match-p
-                              (concat "\\`" zotero-cite--markdown-plain-key "\\'") key)))
-                   (concat "{" key "}"))
-                  (t key)))
+      ('key (pcase syntax
+              ('xml (zotero-cite--xml-escape key))
+              ('markdown (zotero-cite--markdown-braced key))
+              (_ key)))
       ('pages (pcase syntax
                 ((guard (not after)) "")
                 ;; Without the brackets: they are the template's
@@ -1611,6 +1681,8 @@ where each <bibl> has the xml:id that the citations point to."
   (interactive "*")
   (let* ((syntax (zotero-cite--syntax))
          (keys (or (zotero-cite--document-keys) (user-error "Nothing is cited here")))
+         ;; Las bibliotecas se piden una vez, y no con cada referencia
+         (zotero-cite--libraries (zotero-cite--all-libraries))
          (progress (make-progress-reporter "Asking Zotero..." 0 (length keys)))
          (missing nil) (references nil) (done 0))
     ;; One by one, so that each reference is known to be of its key
@@ -1644,6 +1716,14 @@ where each <bibl> has the xml:id that the citations point to."
 (defconst zotero-cite--entry-regexp
   "^\\(?:% Zotero library: \\(.*\\)\n\\)?@[A-Za-z]+{\\([^,\n]+\\),"
   "Regexp of the start of an entry: its library, and its key.")
+
+(defun zotero-cite--without (keys others)
+  "Return KEYS, in their order, without those that are in OTHERS."
+  ;; (con una tabla: `seq-difference' compara todas con todas, y en una
+  ;; tesis se nota)
+  (let ((known (make-hash-table :test #'equal)))
+    (dolist (key others) (puthash key t known))
+    (seq-remove (lambda (key) (gethash key known)) keys)))
 
 (defun zotero-cite--entries (text)
   "Return the entries of TEXT, BibTeX, as a list of (KEY LIBRARY ENTRY)."
@@ -1693,7 +1773,7 @@ Return the entries found, as (KEY LIBRARY ENTRY)."
              (when (string-match "\\`\\(?:not found\\|duplicates found\\): \\(.*\\)" line)
                (setq bad (append (split-string (match-string 1 line) ", *" t) bad))))
            (unless bad (signal (car err) (cdr err)))
-           (let ((rest (seq-difference keys bad)))
+           (let ((rest (zotero-cite--without keys bad)))
              (setq retry (length< rest (length keys)) keys rest))))))
     (mapcar (lambda (entry) (list (car entry) (car library) (nth 2 entry))) entries)))
 
@@ -1703,19 +1783,24 @@ KNOWN is an alist from a key to the label of its library.  Return
 the entries found, as (KEY LIBRARY ENTRY)."
   (let* ((libraries (zotero-cite--all-libraries))
          (entries nil)
-         (where (lambda (key)
-                  (if-let* ((item (gethash key zotero-cite--chosen)))
-                      (zotero-cite--library-label (alist-get 'library item))
-                    (cdr (assoc key known))))))
+         (labels (make-hash-table :test #'equal))
+         (groups nil))
+    (pcase-dolist (`(,key . ,label) known) (puthash key label labels))
+    ;; Lo elegido en esta sesión manda sobre lo que dice el archivo
+    (dolist (key keys)
+      (when-let* ((label (if-let* ((item (gethash key zotero-cite--chosen)))
+                             (zotero-cite--library-label (alist-get 'library item))
+                           (gethash key labels))))
+        (push key (alist-get label groups nil nil #'equal))))
     ;; First each key in the library it is known to come from...
     (dolist (library libraries)
-      (let ((label (zotero-cite--library-label (car library))))
-        (when-let* ((own (seq-filter (lambda (key) (equal (funcall where key) label)) keys)))
-          (setq entries (append (zotero-cite--export-library own library translator)
-                                entries)))))
+      (when-let* ((own (alist-get (zotero-cite--library-label (car library)) groups
+                                  nil nil #'equal)))
+        (setq entries (append (zotero-cite--export-library (reverse own) library translator)
+                              entries))))
     ;; ... y las demás, en las bibliotecas por orden de preferencia
     (dolist (library libraries)
-      (when-let* ((left (seq-difference keys (mapcar #'car entries))))
+      (when-let* ((left (zotero-cite--without keys (mapcar #'car entries))))
         (setq entries (append (zotero-cite--export-library left library translator)
                               entries))))
     entries))
@@ -1811,8 +1896,8 @@ other file, the entries it lacks are added at the end."
          (mine (or (null old) (string-prefix-p zotero-cite--bib-mark old)))
          (before (and old (zotero-cite--entries old)))
          (had (mapcar #'car before))
-         (wanted (if (not mine) (seq-difference keys had)
-                   (seq-uniq (append keys (and (not only) had)))))
+         (wanted (if (not mine) (zotero-cite--without keys had)
+                   (delete-dups (append keys (and (not only) had) nil))))
          (new (and wanted
                    (zotero-cite--export
                     wanted translator
@@ -1820,12 +1905,12 @@ other file, the entries it lacks are added at the end."
                                         (and (nth 1 entry) (cons (car entry) (nth 1 entry))))
                                       before)))))
          (got (mapcar #'car new))
-         (missing (seq-difference wanted got)))
+         (missing (zotero-cite--without wanted got)))
     (if mine
         ;; Lo que ya no está en Zotero conserva la entrada que tenía
-        (let ((text (zotero-cite--format-entries
-                     (append new (seq-filter (lambda (entry) (member (car entry) missing))
-                                             before)))))
+        (let* ((lost (and missing
+                          (seq-filter (lambda (entry) (member (car entry) missing)) before)))
+               (text (zotero-cite--format-entries (append new lost))))
           (unless (or (equal text old) (and (null old) (null new)))
             (zotero-cite--write-file file text)))
       (when new
@@ -1833,7 +1918,14 @@ other file, the entries it lacks are added at the end."
          file (concat (string-trim-right old) "\n\n"
                       (mapconcat (lambda (entry) (concat (nth 2 entry) "\n"))
                                  (sort new :key #'car) "\n")))))
-    (list (length (seq-difference got had)) missing)))
+    (list (length (zotero-cite--without got had)) missing)))
+
+(defun zotero-cite--sync-and-tell (bib keys name &optional only)
+  "Bring KEYS into BIB, a (FILE . TRANSLATOR), and say what was done.
+NAME is how the file is called there; ONLY is as in `zotero-cite--sync-bib'."
+  (pcase-let ((`(,added ,missing) (zotero-cite--sync-bib (car bib) (cdr bib) keys only)))
+    (message "%s: %d new%s" name added
+             (if missing (concat "; not in Zotero: " (string-join missing ", ")) ""))))
 
 ;;;###autoload
 (defun zotero-cite-update-bib (&optional only)
@@ -1867,10 +1959,7 @@ lacks are added at its end."
                                            (zotero-cite--key item)))
                                        keys))
                      (user-error "None of the works cited here is in Zotero"))))
-    (pcase-let ((`(,added ,missing)
-                 (zotero-cite--sync-bib (car bib) (cdr bib) keys only)))
-      (message "%s: %d new%s" (abbreviate-file-name (car bib)) added
-               (if missing (concat "; not in Zotero: " (string-join missing ", ")) "")))))
+    (zotero-cite--sync-and-tell bib keys (abbreviate-file-name (car bib)) only)))
 
 (defun zotero-cite--after-save ()
   "Add to the .bib file the works cited since the last time.
@@ -1882,15 +1971,9 @@ Do nothing unless the package made that file and it lacks some."
                     (text (zotero-cite--file-text (car bib)))
                     ((string-prefix-p zotero-cite--bib-mark text))
                     ((not (eq (zotero-cite--syntax) 'xml)))
-                    ((seq-difference (zotero-cite--document-keys)
-                                     (mapcar #'car (zotero-cite--entries text)))))
-          (pcase-let ((`(,added ,missing)
-                       (zotero-cite--sync-bib (car bib) (cdr bib)
-                                              (zotero-cite--document-keys))))
-            (message "%s: %d new%s" (file-name-nondirectory (car bib)) added
-                     (if missing
-                         (concat "; not in Zotero: " (string-join missing ", "))
-                       ""))))
+                    (keys (zotero-cite--document-keys))
+                    ((zotero-cite--without keys (mapcar #'car (zotero-cite--entries text)))))
+          (zotero-cite--sync-and-tell bib keys (file-name-nondirectory (car bib))))
       (error (message "The .bib file was not updated: %s" (error-message-string err))))))
 
 ;;;###autoload

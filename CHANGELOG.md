@@ -3,6 +3,16 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Unreleased
+
+- The search answers faster when many works match: each work is prepared
+  once, and not again with every key pressed.
+- `zotero-cite-update-bib` and the update on saving are faster with long
+  documents, and `zotero-cite-insert-bibliography` asks Zotero for the
+  libraries once, not with each reference.
+- The search no longer drops the Greek letter iota when it takes the accents
+  away.
+
 ## 0.2.3 — 2026-12-30
 
 - The README in Spanish, `README_es.md`, with the same pictures.

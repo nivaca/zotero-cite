@@ -20,11 +20,13 @@ Un archivo `.bib` hecho por el paquete lo dice en su primera línea, y solo esos
 
 ## Implementación
 
-Está escrito en Emacs Lisp, en unas 2100 líneas, sin más dependencias que Emacs 31.1 (Tempel es opcional); Zotero debe tener el complemento Better BibTeX.
+Está escrito en Emacs Lisp, en unas 2200 líneas, sin más dependencias que Emacs 31.1 (Tempel es opcional); Zotero debe tener el complemento Better BibTeX.
 
 ### La búsqueda
 
 Better BibTeX encuentra bien una palabra, pero nada cuando hay dos: “nash” daba cinco obras y “nash 1960”, ninguna. El paquete pregunta cada palabra por separado y cruza las respuestas. Una obra queda si cada palabra está en lo que respondió Zotero o en los datos de la obra, incluido el título de la revista. La lista usa `external-completion`, una biblioteca de Emacs para tablas que filtra otro programa. Cada respuesta tarda menos de una décima de segundo en una biblioteca de unas 1400 obras.
+
+Los acentos no cuentan al buscar. Quitarlos es lo más lento de todo, así que cada obra se prepara una sola vez por búsqueda y solo se descomponen los caracteres que no son ASCII. Con 3000 obras encontradas, cada tecla pasó de medio segundo a unas centésimas.
 
 ### Las páginas
 
@@ -60,7 +62,7 @@ Better BibTeX solo informa de los adjuntos de la biblioteca propia. Los de los g
 
 ## Validación
 
-Hay 56 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
+Hay 61 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
 
 El paquete se usó también en una terminal, con Vertico y una biblioteca real, y sus resultados se pasaron a los programas que los leen: Biber y LaTeX, el analizador de Org, el citeproc de Pandoc y jing con el esquema de la TEI. Compila sin advertencias, y package-lint no encuentra problemas.
 

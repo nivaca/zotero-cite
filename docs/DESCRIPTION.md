@@ -6,7 +6,7 @@ the minibuffer and inserts the citation in the syntax of the document:
 LaTeX, Org, Markdown or TEI XML.  Nicolas Vaughan made it in December 2026,
 to have in Emacs what Zotero's add-in gives in LibreOffice: to look for a
 work and cite it without leaving the text.  Here I explain how it was made,
-in seven stages.
+in ten stages.
 
 zotero-cite is free software, under the GNU General Public License, version
 3 or later, like Emacs itself.  It talks to Zotero (AGPL, version 3) through
@@ -149,10 +149,28 @@ come from a small server that answers like Zotero, with a few books and
 articles that any philosopher knows.  Only the two pictures of Zotero's own
 window are made by hand, in a Zotero 11 with the same works.
 
+10. A faster search
+-------------------
+
+With the commands settled, I measured where the time went, with an invented
+library of 3000 works that all matched.  Zotero was not the slow part.  With
+each key pressed the package took the accents away again from every author
+and title, and this alone needed half a second.  Now each work is prepared
+once in a search, and only the characters outside ASCII are decomposed, each
+of them one time.  The lists of keys of the `.bib` file are compared with a
+table, because comparing all with all was slow in a document with 2000
+citations.
+
+I tried also to ask Zotero for all the words of a search at the same time.
+It answers them one after another anyway, so I left that part as it was.
+
+A new test found an old mistake: the Greek iota disappeared with the accents,
+since Emacs takes it for the capital of one of them, the iota subscript.
+
 Testing
 -------
 
-There are 56 tests.  They talk to a false Zotero, a small server inside the
+There are 61 tests.  They talk to a false Zotero, a small server inside the
 same Emacs, that repeats the behaviour of the real one, with its searches
 that fail with two words.  They check the search and the order of its
 results, the round trip of the citations in LaTeX, Org and Markdown, the
@@ -166,5 +184,5 @@ I also used the package in a terminal with Vertico and my own library, and
 passed its results to the programs that read them: Biber and LaTeX, Org's
 parser, Pandoc's citeproc, and jing with the schema of the TEI.
 
-The package is one file of some 2100 lines, `zotero-cite.el`; the tests have
+The package is one file of some 2200 lines, `zotero-cite.el`; the tests have
 some 900.
