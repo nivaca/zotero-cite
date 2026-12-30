@@ -3,6 +3,13 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Sin publicar
+
+- Un documento ya no puede hacer que Emacs se conecte a otro computador: el
+  archivo `.bib` o el maestro que declare allí se rechaza, salvo que el
+  documento esté en ese mismo computador. Para usar uno se indica en
+  `zotero-cite-bib-file`.
+
 ## 0.2.4 — 2026-12-30
 
 - La búsqueda responde más rápido cuando aparecen muchas obras: cada una se

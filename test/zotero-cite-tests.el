@@ -758,6 +758,37 @@ ANSWERS are the work to search and then the pages."
   "Return the text of the file NAME."
   (zotero-cite--file-text (expand-file-name name)))
 
+(ert-deftest zc-bib-other-computer ()
+  "Saving a document never connects to a computer that it names."
+  (let ((asked nil))
+    ;; Un manejador que anota lo que se pregunta, en lugar de TRAMP
+    (cl-letf* (((symbol-function 'zc-test--remote)
+                (lambda (operation &rest args)
+                  (pcase operation
+                    ('file-remote-p "/zc:host:")
+                    ('expand-file-name (push operation asked) (car args))
+                    (_ (push operation asked) nil))))
+               (file-name-handler-alist
+                (cons '("\\`/zc:" . zc-test--remote) file-name-handler-alist)))
+      (dolist (case '((latex . "\\addbibresource{%s}\\cite{a}")
+                      (latex . "\\bibliography{%s}\\cite{a}")
+                      (org . "#+bibliography: %s\n[cite:@a]")
+                      (markdown . "bibliography: %s\n[@a]")))
+        (dolist (file '("/zc:host:/a.bib" "/zc:host:~/a.bib" "../zc:host:/a.bib"
+                        "../zc:host:~/a.bib"))
+          (zc-test-in (car case) (format (cdr case) file)
+            (let ((default-directory "/tmp/"))
+              (zotero-cite--after-save)
+              (should-error (zotero-cite--bib) :type 'user-error)))))
+      (zc-test-in 'latex "\\cite{a}"
+        (setq-local TeX-master "/zc:host:/main")
+        (should-error (zotero-cite--bib) :type 'user-error))
+      (should-not asked)
+      ;; Un documento que ya está en ese computador sí puede usarlo
+      (zc-test-in 'latex "\\addbibresource{/zc:host:/a.bib}"
+        (setq default-directory "/zc:host:/")
+        (should (equal (car (zotero-cite--bib)) "/zc:host:/a.bib"))))))
+
 (ert-deftest zc-bib-made ()
   (zc-test-with-folder
     (zc-test-in 'latex "\\addbibresource{r.bib} \\cite{Nash1960,Kant:1992,Nowhere} \\nocite{*}"

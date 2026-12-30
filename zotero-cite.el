@@ -1821,6 +1821,29 @@ the entries found, as (KEY LIBRARY ENTRY)."
                               entries))))
     entries))
 
+(defun zotero-cite--host (file)
+  "Return what names the other computer where FILE is, or nil if it is here.
+Nothing is asked to that computer."
+  (or (file-remote-p file)
+      ;; En Windows, \\equipo\carpeta también es otro computador
+      (and (eq system-type 'windows-nt)
+           (string-match "\\`[\\/][\\/]\\([^\\/]+\\)" file)
+           (downcase (match-string 1 file)))))
+
+(defun zotero-cite--declared-path (name)
+  "Return the absolute path of NAME, a file that the document declares.
+Signal a `user-error' if it is in another computer than the document:
+just looking whether it exists would connect to it."
+  (let* ((here (zotero-cite--host default-directory))
+         ;; “../” también puede llevar a un nombre remoto, y expandir uno con
+         ;; “~” ya hace una conexión: se mira antes, sin TRAMP
+         (plain (let ((file-name-handler-alist (and here file-name-handler-alist)))
+                  (if (zotero-cite--host name) name (expand-file-name name))))
+         (host (or (zotero-cite--host name) (zotero-cite--host plain))))
+    (when (and host (not (equal host here)))
+      (user-error "The document declares a file in another computer: %s" name))
+    (expand-file-name name)))
+
 (defun zotero-cite--declared-bib ()
   "Return (FILE . TRANSLATOR) as the current buffer declares it, or nil.
 FILE is absolute."
@@ -1849,7 +1872,8 @@ FILE is absolute."
                        "^bibliography:[ \t]*\\(?:\n?[ \t]*- \\|\\[\\)?[ \t]*\\([^],\n]+\\)" nil t)
                       (cons (string-trim (match-string-no-properties 1) "[\"' \t]+" "[\"' \t]+")
                             "Better BibLaTeX"))))))
-        (when found (cons (expand-file-name (car found)) (cdr found)))))))
+        (when found
+          (cons (zotero-cite--declared-path (car found)) (cdr found)))))))
 
 (defun zotero-cite--bib ()
   "Return (FILE . TRANSLATOR) for the document of the buffer, or nil."
@@ -1864,8 +1888,8 @@ FILE is absolute."
    ;; Un capítulo de LaTeX: el archivo maestro es el que lo declara
    ((and (eq (zotero-cite--syntax) 'latex) (stringp (bound-and-true-p TeX-master)))
     (let ((master (seq-find #'file-regular-p
-                            (list (expand-file-name (concat TeX-master ".tex"))
-                                  (expand-file-name TeX-master)))))
+                            (list (zotero-cite--declared-path (concat TeX-master ".tex"))
+                                  (zotero-cite--declared-path TeX-master)))))
       (when master
         (with-temp-buffer
           (insert-file-contents master)
@@ -2157,12 +2181,14 @@ to communicate with Zotero\"."
   "Say whether Zotero and Better BibTeX answer, and what will be used."
   (interactive)
   (let* ((ready (zotero-cite--rpc "api.ready"))
-         (bib (zotero-cite--bib)))
+         ;; A file that is refused does not hide whether Zotero answers
+         (bib (condition-case err (car (zotero-cite--bib))
+                (user-error (error-message-string err)))))
     (message "Zotero %s, Better BibTeX %s; libraries: %s; syntax here: %s; .bib file: %s"
              (alist-get 'zotero ready) (alist-get 'betterbibtex ready)
              (string-join (mapcar #'car (zotero-cite--all-libraries)) ", ")
              (zotero-cite--syntax)
-             (if bib (abbreviate-file-name (car bib)) "none declared"))))
+             (if bib (abbreviate-file-name bib) "none declared"))))
 
 ;;;; Keys
 
