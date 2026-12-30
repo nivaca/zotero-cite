@@ -28,6 +28,13 @@ Its source was read too, and no code was copied.  Three more ideas come from
 it: to complete the citation keys in the text, to cite the works selected in
 Zotero, and to ask which file to open when a work has several.
 
+What it can use
+---------------
+
+[Tempel](https://github.com/minad/tempel), by Daniel Mendler,
+GPL-3.0-or-later, inserts the templates.  It is not included, and without it
+only the templates are missing.
+
 What is used to test it
 -----------------------
 

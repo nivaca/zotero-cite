@@ -120,10 +120,28 @@ what is selected in Zotero, and the question about which file to open when a
 work has several.  In zotxt the completion looks only at the keys; here it
 uses the same search as the rest, so a word of the title is enough.
 
+8. Templates
+------------
+
+After the first release I wanted to cite from my templates of Tempel, the
+package by Daniel Mendler, which I already used for XML.  Tempel lets a package add elements of its own, so I added one,
+`(zotero FIELD)`: the first one in a template asks for the work, and the
+others use the same answer.  It keeps the answer in the template itself, as a
+field without text, and in this way two templates never mix their works.
+
+My first version went into an endless loop.  Tempel calls an element with one
+argument, and passes the fields of the template only if that call fails;
+mine accepted both forms, so it never received the fields and asked for them
+again and again.
+
+Tempel asks its questions when part of the text is already in the buffer.
+The command `zotero-cite-insert-template` asks before, so that nothing is left
+if one cancels.
+
 Testing
 -------
 
-There are 50 tests.  They talk to a false Zotero, a small server inside the
+There are 56 tests.  They talk to a false Zotero, a small server inside the
 same Emacs, that repeats the behaviour of the real one, with its searches
 that fail with two words.  They check the search and the order of its
 results, the round trip of the citations in LaTeX, Org and Markdown, the
@@ -137,5 +155,5 @@ I also used the package in a terminal with Vertico and my own library, and
 passed its results to the programs that read them: Biber and LaTeX, Org's
 parser, Pandoc's citeproc, and jing with the schema of the TEI.
 
-The package is one file of some 1900 lines, `zotero-cite.el`; the tests have
-some 760.
+The package is one file of some 2100 lines, `zotero-cite.el`; the tests have
+some 900.

@@ -20,7 +20,7 @@ Un archivo `.bib` hecho por el paquete lo dice en su primera línea, y solo esos
 
 ## Implementación
 
-Está escrito en Emacs Lisp, en unas 1900 líneas, sin más dependencias que Emacs 31.1; Zotero debe tener el complemento Better BibTeX.
+Está escrito en Emacs Lisp, en unas 2100 líneas, sin más dependencias que Emacs 31.1 (Tempel es opcional); Zotero debe tener el complemento Better BibTeX.
 
 ### La búsqueda
 
@@ -46,13 +46,17 @@ Zotero da la referencia en HTML, en cualquier estilo CSL instalado, y el paquete
 
 Con `zotero-cite-mode`, `completion-at-point` completa la clave dentro de una cita. Lo escrito se busca igual que en `zotero-cite-insert`, así que basta una palabra del título. Si Zotero está cerrado no ofrece nada y deja paso a las demás funciones del buffer. La idea viene de zotxt-emacs, de Erik Hetzner, como la de citar lo seleccionado en Zotero (`zotero-cite-insert-selected`).
 
+### Las plantillas
+
+Con Tempel, que es opcional, una plantilla puede citar con el elemento `(zotero CAMPO)`. La obra se pregunta una sola vez por plantilla y queda guardada en ella como un campo sin texto, de donde la toman los demás elementos. `zotero-cite-insert-template` pregunta antes de escribir nada, así que cancelar no deja restos en el documento.
+
 ### Los adjuntos
 
 Better BibTeX solo informa de los adjuntos de la biblioteca propia. Los de los grupos se piden a la API local de Zotero, que debe estar permitida en sus ajustes; si no lo está, se muestra la obra en Zotero. El PDF se abre en Zotero o en Emacs (`zotero-cite-open-in`). La idea de usar esa API, la de elegir el programa y la de quitar las etiquetas HTML de los títulos vienen de emacs-zotero, de Folkert van der Beek.
 
 ## Validación
 
-Hay 50 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
+Hay 56 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
 
 El paquete se usó también en una terminal, con Vertico y una biblioteca real, y sus resultados se pasaron a los programas que los leen: Biber y LaTeX, el analizador de Org, el citeproc de Pandoc y jing con el esquema de la TEI. Compila sin advertencias, y package-lint no encuentra problemas.
 

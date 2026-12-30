@@ -28,6 +28,13 @@ También se leyó su código, sin copiar nada.  De él vienen otras tres ideas:
 completar las claves en el texto, citar las obras seleccionadas en Zotero y
 preguntar qué archivo abrir cuando una obra tiene varios.
 
+Lo que puede usar
+-----------------
+
+[Tempel](https://github.com/minad/tempel), de Daniel Mendler,
+GPL-3.0-or-later, inserta las plantillas.  No viene incluido, y sin él solo
+faltan las plantillas.
+
 Lo que se usa para probarlo
 ---------------------------
 

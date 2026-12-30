@@ -40,4 +40,6 @@ jobs:
 
       # (cada prueba en su propio Emacs, varias a la vez)
       - name: Test
-        run: python tools/test.py -v
+        run: |
+          git clone -q --depth 1 https://github.com/minad/tempel.git "$RUNNER_TEMP/tempel"
+          TEMPEL_DIR="$RUNNER_TEMP/tempel" python tools/test.py -v

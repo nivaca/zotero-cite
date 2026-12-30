@@ -52,6 +52,10 @@
 (require 'url-util)
 
 (defvar TeX-master)
+;; Tempel es opcional: solo se usa si está instalado
+(defvar tempel-user-elements)
+(defvar tempel-template-sources)
+(declare-function tempel-insert "ext:tempel" (template-or-name))
 
 ;;;; Options
 
@@ -122,6 +126,36 @@ If you change how the key is written, change
 `zotero-cite-xml-key-regexp' too."
   :type 'string
   :safe #'stringp)
+
+(defcustom zotero-cite-templates
+  '((latex
+     (ztext "\\textcite" (zotero pages "[" "]") "{" (zotero key) "}")
+     (zfoot "\\footcite" (zotero pages "[" "]") "{" (zotero key) "}")
+     (zname "\\citeauthor{" (zotero key) "}")
+     (zquote & "\\begin{quote}" n r n (zotero cite) n "\\end{quote}" %))
+    (org
+     (ztext "[cite/t:@" (zotero key) (zotero pages " ") "]")
+     (zquote & "#+begin_quote" n r n (zotero cite) n "#+end_quote" %))
+    (markdown
+     (ztext "@" (zotero key) (zotero pages " [" "]"))
+     (zquote & "> " r " " (zotero cite) %))
+    (xml
+     (zquote "<cit><quote>" r "</quote>" (zotero cite) "</cit>")
+     (zfoot "<note place=\"foot\">" (zotero cite) (p) "</note>")))
+  "Tempel templates that cite, for each syntax.
+Each entry is (SYNTAX TEMPLATE...), and each template is written as
+in Tempel's own file, (NAME ELEMENT...).  Those of your file can cite
+too: see `zotero-cite-tempel-element' for the element (zotero FIELD).
+They are offered where `zotero-cite-mode' is on."
+  :type '(alist :key-type symbol :value-type (repeat sexp)))
+
+(defcustom zotero-cite-insert-with nil
+  "Templates that `zotero-cite-insert' uses for a new citation.
+It is an alist of (SYNTAX . NAME), where NAME is a Tempel template
+that cites.  For example, ((xml . mybibl)) writes the citations in
+XML with your template `mybibl'.  A syntax that is not here is
+written as usual."
+  :type '(alist :key-type symbol :value-type symbol))
 
 (defcustom zotero-cite-xml-key-regexp "\\btarget=\"#\\([^\"#[:space:]]+\\)\""
   "Regexp that finds a citation in XML; its first group is the key."
@@ -1057,6 +1091,12 @@ COMMAND is the LaTeX command of a new citation."
 
 ;;;; Commands: citations
 
+(defun zotero-cite--read-pages (key)
+  "Ask for the pages of KEY, if `zotero-cite-ask-pages'; return a string."
+  (if zotero-cite-ask-pages
+      (read-string (format "Pages of %s (empty for none): " key))
+    ""))
+
 (defun zotero-cite--read-cite (item full)
   "Ask what goes with ITEM in its citation, and return the cite.
 With FULL, ask also for the text before it."
@@ -1064,9 +1104,8 @@ With FULL, ask also for the text before it."
     (list :key key
           :before (and full (zotero-cite--clean
                              (read-string (format "Text before %s (such as “see”): " key))))
-          :after (and (or full zotero-cite-ask-pages)
-                      (zotero-cite--clean
-                       (read-string (format "Pages of %s (empty for none): " key)))))))
+          :after (let ((zotero-cite-ask-pages (or full zotero-cite-ask-pages)))
+                   (zotero-cite--clean (zotero-cite--read-pages key))))))
 
 ;;;###autoload
 (defun zotero-cite-insert (&optional full)
@@ -1079,9 +1118,19 @@ If point is on a citation, or just after it, the work is added to it.
 
 With FULL, the prefix argument, ask also for the text before, go on
 asking for more works until you finish with an empty one, and, in
-LaTeX, ask for the command."
+LaTeX, ask for the command.
+
+`zotero-cite-insert-with' can give a template for new citations."
   (interactive "P")
   (barf-if-buffer-read-only)
+  (if-let* (((not full))
+            (name (alist-get (zotero-cite--syntax) zotero-cite-insert-with))
+            ((not (zotero-cite--at-point))))
+      (zotero-cite-insert-template name)
+    (zotero-cite--insert full)))
+
+(defun zotero-cite--insert (full)
+  "Do what `zotero-cite-insert' says about FULL, without templates."
   (let* ((command (and full (eq (zotero-cite--syntax) 'latex)
                        (not (zotero-cite--at-point))
                        (completing-read "Command: " zotero-cite-latex-commands nil nil nil nil
@@ -1202,6 +1251,151 @@ If there is only one, ask for its pages, as `zotero-cite-insert' does."
       (setq cites (list (zotero-cite--read-cite
                          `((citekey . ,(plist-get (car cites) :key))) nil))))
     (zotero-cite--add cites)))
+
+;;;; Templates (Tempel)
+
+(defvar zotero-cite--ready nil
+  "What was asked before inserting a template, as (WORK . PAGES).")
+
+(defun zotero-cite--template-field (field item pages)
+  "Return FIELD of ITEM, cited at PAGES, as text for the buffer's syntax."
+  (let ((syntax (zotero-cite--syntax))
+        (key (zotero-cite--key item))
+        (after (zotero-cite--clean pages)))
+    (pcase field
+      ;; Lo que ya sale escrito en la sintaxis del documento
+      ('cite (zotero-cite--write
+              (zotero-cite--citation-make :syntax syntax :cites `((:key ,key :after ,after)))))
+      ('reference (zotero-cite--reference item syntax))
+      ('range (if after (zotero-cite--cited-range after) ""))
+      ('id (zotero-cite--xml-id key))
+      ('key (cond ((eq syntax 'xml) (zotero-cite--xml-escape key))
+                  ((and (eq syntax 'markdown)
+                        (not (string-match-p
+                              (concat "\\`" zotero-cite--markdown-plain-key "\\'") key)))
+                   (concat "{" key "}"))
+                  (t key)))
+      ('pages (pcase syntax
+                ((guard (not after)) "")
+                ;; Without the brackets: they are the template's
+                ('latex (string-remove-suffix
+                         "]" (string-remove-prefix "[" (zotero-cite--latex-args nil after))))
+                ('xml (zotero-cite--xml-escape after))
+                (_ (zotero-cite--label-pages (zotero-cite--check-text after)))))
+      ;; Y lo que hay que escapar
+      (_ (zotero-cite--escape-text
+          (pcase field
+            ('authors (zotero-cite--authors item))
+            ('year (zotero-cite--year item))
+            ('title (zotero-cite--title item))
+            ('link (zotero-cite--item-url item))
+            (_ (zotero-cite--field item field)))
+          syntax)))))
+
+;;;###autoload
+(defun zotero-cite-tempel-element (element fields)
+  "Return what the ELEMENT (zotero FIELD) puts in a Tempel template.
+The work is asked once in each template, and so are its pages, if
+some element needs them.  FIELD is one of these:
+
+  cite       the whole citation, as `zotero-cite-insert' writes it
+  key        the citation key
+  pages      the pages, or whatever was given after
+  authors    the authors, short; `year' and `title' are the others
+  reference  the formatted reference, in `zotero-cite-style'
+  id         the key made a valid xml:id
+  range      the pages inside a TEI <citedRange>
+  link       the zotero:// link of the work
+
+or any other field that Zotero gives, such as `publisher', `DOI' or
+`container-title'.  With (zotero FIELD BEFORE AFTER), these two
+strings go around the field, unless it is empty.
+
+FIELDS are the values that the template has so far.  This is a
+function for `tempel-user-elements', where `zotero-cite-mode' puts it."
+  ;; (FIELDS no puede ser optativo: Tempel llama primero con un solo argumento,
+  ;; y solo si eso falla da los campos)
+  (pcase element
+    (`(zotero ,field . ,around)
+     (cond
+      ;; Tempel guarda la obra y las páginas como campos sin texto, y este
+      ;; elemento vuelve a pasar por aquí, ya con ellos
+      ((not (assq 'zotero-cite--work fields))
+       `(l (p (or (car zotero-cite--ready) (zotero-cite--read "Cite: "))
+              zotero-cite--work noinsert)
+           ,element))
+      ((and (memq field '(cite pages range)) (not (assq 'zotero-cite--pages fields)))
+       `(l (p (or (cdr zotero-cite--ready)
+                  (zotero-cite--read-pages (zotero-cite--key zotero-cite--work)))
+              zotero-cite--pages noinsert)
+           ,element))
+      (t (let ((text (zotero-cite--template-field
+                      field (alist-get 'zotero-cite--work fields)
+                      (alist-get 'zotero-cite--pages fields))))
+           (if (equal text "") ""
+             (concat (car around) text (cadr around)))))))))
+
+(defun zotero-cite--template-list ()
+  "Return the templates of `zotero-cite-templates' for this buffer."
+  (alist-get (zotero-cite--syntax) zotero-cite-templates))
+
+(defun zotero-cite--template-uses (template fields)
+  "Return non-nil if TEMPLATE has an element (zotero FIELD) of FIELDS.
+If FIELDS is t, any field will do."
+  (pcase template
+    (`(zotero ,(and field (pred symbolp)) . ,_) (or (eq fields t) (memq field fields)))
+    ((pred consp) (or (zotero-cite--template-uses (car template) fields)
+                      (zotero-cite--template-uses (cdr template) fields)))))
+
+(defun zotero-cite--tempel-setup (&optional off)
+  "Give Tempel, in this buffer, the element and the templates that cite.
+With OFF, take them away.  Return nil if Tempel is not installed."
+  (when (if off (featurep 'tempel) (require 'tempel nil t))
+    (if off
+        (progn
+          (remove-hook 'tempel-user-elements #'zotero-cite-tempel-element t)
+          (remove-hook 'tempel-template-sources #'zotero-cite--template-list t))
+      (add-hook 'tempel-user-elements #'zotero-cite-tempel-element nil t)
+      ;; Al final: una plantilla propia con el mismo nombre va primero
+      (add-hook 'tempel-template-sources #'zotero-cite--template-list 90 t))
+    t))
+
+(defun zotero-cite--tempel-templates ()
+  "Return Tempel's templates for this buffer that cite, as an alist."
+  (let ((found nil))
+    (run-hook-wrapped 'tempel-template-sources
+                      (lambda (source)
+                        (setq found (append found (if (functionp source) (funcall source)
+                                                    (symbol-value source))))
+                        nil))
+    (seq-filter (lambda (template) (zotero-cite--template-uses (cdr template) t))
+                (seq-uniq found (lambda (one other) (eq (car one) (car other)))))))
+
+;;;###autoload
+(defun zotero-cite-insert-template (name)
+  "Cite a work with the Tempel template NAME, asking for it.
+All the templates that cite are offered: those of `zotero-cite-templates'
+and those of your own file with an element (zotero FIELD), which
+`zotero-cite-tempel-element' explains.  The region, if active, goes
+where the template says."
+  (interactive
+   (progn
+     (barf-if-buffer-read-only)
+     (unless (zotero-cite--tempel-setup) (user-error "Tempel is not installed"))
+     (list (intern (completing-read
+                    "Template: "
+                    (or (mapcar #'car (zotero-cite--tempel-templates))
+                        (user-error "No template cites in this mode"))
+                    nil t)))))
+  (unless (zotero-cite--tempel-setup) (user-error "Tempel is not installed"))
+  (let ((template (or (alist-get name (zotero-cite--tempel-templates))
+                      (user-error "There is no template “%s” that cites here" name))))
+    ;; Se pregunta todo antes: si se cancela, el texto queda intacto
+    (let* ((item (zotero-cite--read "Cite: "))
+           (zotero-cite--ready
+            (cons item (and (zotero-cite--template-uses template '(cite pages range))
+                            (zotero-cite--read-pages (zotero-cite--key item))))))
+      (tempel-insert template))))
 
 ;;;; Completing keys in the text
 
@@ -1706,12 +1900,16 @@ Do nothing unless the package made that file and it lacks some."
   "Help with the citations of the document.
 Its .bib file is kept up to date when it is saved (see
 `zotero-cite-update-bib', which makes the file the first time), and
-\\[completion-at-point] completes the citation keys from Zotero."
+\\[completion-at-point] completes the citation keys from Zotero.
+With Tempel installed, its templates can cite (see
+`zotero-cite-insert-template')."
   :lighter " ZCite"
   (if zotero-cite-mode
       (progn
         (add-hook 'after-save-hook #'zotero-cite--after-save nil t)
-        (add-hook 'completion-at-point-functions #'zotero-cite-complete-at-point nil t))
+        (add-hook 'completion-at-point-functions #'zotero-cite-complete-at-point nil t)
+        (zotero-cite--tempel-setup))
+    (zotero-cite--tempel-setup t)
     (remove-hook 'after-save-hook #'zotero-cite--after-save t)
     (remove-hook 'completion-at-point-functions #'zotero-cite-complete-at-point t)))
 
@@ -1880,6 +2078,7 @@ to communicate with Zotero\"."
   "k" #'zotero-cite-remove
   "p" #'zotero-cite-pick
   "s" #'zotero-cite-insert-selected
+  "t" #'zotero-cite-insert-template
   "r" #'zotero-cite-insert-reference
   "l" #'zotero-cite-insert-bibliography
   "b" #'zotero-cite-update-bib

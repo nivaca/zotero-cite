@@ -16,6 +16,7 @@ Nash 1960  Giles of Rome: A Pupil but not a Disciple…     Nash1960 · Readings
 
 - Emacs 31.1 or later. It depends on no other package; with Vertico the
   results appear while you type, and with the standard minibuffer, on `TAB`.
+- [Tempel](https://github.com/minad/tempel), only for the templates.
 - Zotero, running in the same computer, with the
   [Better BibTeX](https://retorque.re/zotero-better-bibtex/) add-on, which
   gives each work its citation key and answers the searches. It was tested
@@ -32,7 +33,7 @@ With `use-package` and straight.el:
 (use-package zotero-cite
   :straight (:host github :repo "nivaca/zotero-cite")
   :bind-keymap ("C-c b" . zotero-cite-map)
-  :hook ((LaTeX-mode org-mode markdown-mode) . zotero-cite-mode))
+  :hook ((LaTeX-mode org-mode markdown-mode nxml-mode) . zotero-cite-mode))
 ```
 
 Without a package manager, from a folder with the source:
@@ -58,6 +59,7 @@ The keys are those of `zotero-cite-map`, after the prefix you chose.
 | `k` | `zotero-cite-remove` | Take the work at point out of its citation |
 | `p` | `zotero-cite-pick` | Cite with Zotero's own citation window |
 | `s` | `zotero-cite-insert-selected` | Cite what is selected in Zotero's window |
+| `t` | `zotero-cite-insert-template` | Cite with a Tempel template |
 | `r` | `zotero-cite-insert-reference` | Insert the formatted reference of a work |
 | `l` | `zotero-cite-insert-bibliography` | Insert the references of all the works cited |
 | `b` | `zotero-cite-update-bib` | Bring the works cited into the `.bib` file |
@@ -106,6 +108,61 @@ or `@`. What you type is searched as above, so `\autocite{aquinas` also
 offers the works with that word in the title. With Zotero closed it offers
 nothing, and the other completions of the buffer go on.
 
+### Templates
+
+With [Tempel](https://github.com/minad/tempel) installed and
+`zotero-cite-mode` on, a template can cite: it has the element
+`(zotero FIELD)`. In your own templates file, for example:
+
+```elisp
+latex-mode
+
+(see "\\footnote{See " (zotero authors) ", " (zotero title) (zotero pages ", ") ".}")
+
+nxml-mode
+
+(mybibl "<bibl><ref target=\"#" (zotero id) "\"/>" (zotero range) "</bibl>")
+```
+
+The work is asked once in each template, and then its pages, if some element
+needs them. The fields are:
+
+| Field | What it puts |
+|---|---|
+| `cite` | The whole citation, as `zotero-cite-insert` writes it |
+| `key` | The citation key |
+| `pages` | The pages, or the text given in their place |
+| `authors`, `year`, `title` | The short authors, the year, the title |
+| `reference` | The formatted reference |
+| `id`, `range` | In XML, the key as an `xml:id`, and the pages in a `<citedRange>` |
+| `link` | The `zotero://` link of the work |
+
+Any other name is looked for among the data of the work: `publisher`, `DOI`,
+`container-title`. With two strings after it, as in `(zotero pages "[" "]")`,
+these go around the field, and disappear with it when it is empty. What the
+syntax reserves (`&` in LaTeX or XML) is escaped.
+
+`zotero-cite-insert-template` (`t`) offers all the templates that cite, yours
+and these ones, which can be changed in `zotero-cite-templates`:
+
+| Template | Syntaxes | What it writes |
+|---|---|---|
+| `ztext` | LaTeX, Org, Markdown | A citation in the text: `\textcite`, `[cite/t:…]`, `@key` |
+| `zfoot` | LaTeX, XML | A citation in a footnote |
+| `zname` | LaTeX | Only the author, `\citeauthor` |
+| `zquote` | All | A quotation, with the region in it, and its citation |
+
+They also expand by name, as any other template of Tempel. That way the
+questions come when part of the text is already written: if you cancel, undo
+to remove it. `zotero-cite-insert-template` asks first.
+
+To write every new citation with a template of yours, name it in
+`zotero-cite-insert-with`:
+
+```elisp
+(setopt zotero-cite-insert-with '((xml . mybibl)))
+```
+
 ### The `.bib` file
 
 `zotero-cite-update-bib` looks for the file that the document declares
@@ -150,6 +207,8 @@ own, so numeric styles lose their numbers.
 | `zotero-cite-ask-pages` | Whether to ask for the pages |
 | `zotero-cite-latex-command` | LaTeX command of new citations |
 | `zotero-cite-xml-template` | How a citation is written in XML |
+| `zotero-cite-templates` | The ready templates, for each syntax |
+| `zotero-cite-insert-with` | Template that `zotero-cite-insert` uses, for each syntax |
 | `zotero-cite-style`, `zotero-cite-locale` | Style and language of the references |
 | `zotero-cite-syntax` | Syntax to use, whatever the mode (it can be set per file) |
 | `zotero-cite-open-in` | Whether PDFs open in Zotero or in Emacs |
@@ -173,9 +232,10 @@ python3 tools/test.py
 ```
 
 It runs each test in an Emacs of its own, several at once, with Python 3.14
-or later. The tests bring a false Zotero; with `ZOTERO_CITE_LIVE=1` they also
-ask the real one (at the port `ZOTERO_CITE_PORT`, if given), without changing
-anything.
+or later. Those of the templates are skipped if Tempel is not in
+`$TEMPEL_DIR` nor in the folder of straight.el. The tests bring a false
+Zotero; with `ZOTERO_CITE_LIVE=1` they also ask the real one (at the port
+`ZOTERO_CITE_PORT`, if given), without changing anything.
 
 `tools/release.py` makes, signs and publishes a version.
 

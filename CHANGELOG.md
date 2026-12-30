@@ -3,6 +3,15 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Unreleased
+
+- **Templates**, with [Tempel](https://github.com/minad/tempel), which is
+  optional: a template can cite with the element `(zotero FIELD)`, and
+  `zotero-cite-insert-template` (`t`) offers those that do. There are ready
+  ones for citations in the text, footnotes and quotations
+  (`zotero-cite-templates`), and `zotero-cite-insert-with` makes
+  `zotero-cite-insert` use one of them.
+
 ## 0.1.0 — 2026-12-30
 
 - First version: search in Zotero from the minibuffer, through Better

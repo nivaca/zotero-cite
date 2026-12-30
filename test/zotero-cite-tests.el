@@ -29,6 +29,14 @@
                                            buffer-file-name)))))
 (require 'zotero-cite)
 
+;; Tempel, si lo hay: en $TEMPEL_DIR o donde lo deja straight.el.  Sin él se
+;; saltan sus pruebas
+(dolist (folder (list (getenv "TEMPEL_DIR") "~/.emacs.d/straight/repos/tempel"))
+  (when (and folder (file-directory-p folder))
+    (add-to-list 'load-path (expand-file-name folder) t)))
+(defvar tempel-path)
+(defvar tempel-template-sources)
+
 ;;;; El Zotero falso
 
 (defconst zc-test--items
@@ -472,6 +480,120 @@ FULL is the prefix argument.  Return the buffer's text."
     (let ((zc-test--picked ""))
       (zc-test-in 'latex "|"
         (should-error (zotero-cite-insert-selected) :type 'user-error)))))
+
+;;;; Plantillas de Tempel
+
+(defmacro zc-test-template (syntax text template answers expected)
+  "Check that TEMPLATE, in TEXT of SYNTAX, gives EXPECTED.
+ANSWERS are the work to search and then the pages."
+  `(zc-test-in ,syntax ,text
+     (let ((zotero-cite-templates (list (list ,syntax (cons 'try ,template)))) (asked 0))
+       (zotero-cite-mode)
+       (cl-letf (((symbol-function 'zotero-cite--read)
+                  (lambda (&rest _) (cl-incf asked) (zotero-cite--item (car ,answers)))))
+         (zc-test-answering (cdr ,answers) (tempel-insert 'try)))
+       ;; The work is asked only once, whatever the template has
+       (should (equal asked 1))
+       (should (equal (buffer-string) ,expected)))))
+
+(ert-deftest zc-tempel-element ()
+  (skip-unless (require 'tempel nil t))
+  (let ((tempel-path "/nonexistent"))
+    (zc-test-with-zotero
+      (zc-test-template 'latex "a |"
+        '("\\textcite" (zotero pages "[" "]") "{" (zotero key) "}")
+        '("Nash1960" "12-15") "a \\textcite[12--15]{Nash1960}")
+      ;; Sin páginas se van también los corchetes
+      (zc-test-template 'latex "|"
+        '("\\textcite" (zotero pages "[" "]") "{" (zotero key) "}")
+        '("Nash1960" "") "\\textcite{Nash1960}")
+      (zc-test-template 'latex "|" '((zotero authors) ", " (zotero title) (zotero publisher ", "))
+        '("Cicero") "Cicerón et al., De <officiis> \\& alia")
+      (zc-test-template 'org "|" '((zotero cite) " " (zotero year)) '("Nash1960" "3")
+        "[cite:@Nash1960 p. 3] 1960")
+      (zc-test-template 'markdown "|" '("@" (zotero key) (zotero pages " [" "]"))
+        '("Nash1960" "3-4") "@Nash1960 [pp. 3-4]")
+      (zc-test-template 'xml "|"
+        '("<ref target=\"#" (zotero id) "\">" (zotero title) "</ref>" (zotero range))
+        '("Cicero" "7")
+        (concat "<ref target=\"#Cicero\">De &lt;officiis&gt; &amp; alia</ref>"
+                "<citedRange unit=\"page\">7</citedRange>")))))
+
+(ert-deftest zc-tempel-ready-templates ()
+  "Each of the templates of the package can be inserted."
+  (skip-unless (require 'tempel nil t))
+  (let ((tempel-path "/nonexistent"))
+    (zc-test-with-zotero
+      (pcase-dolist (`(,syntax . ,templates) zotero-cite-templates)
+        (dolist (template templates)
+          (zc-test-in syntax ""
+            (cl-letf (((symbol-function 'zotero-cite--read)
+                       (lambda (&rest _) (zotero-cite--item "Nash1960"))))
+              (zc-test-answering '("5") (zotero-cite-insert-template (car template))))
+            (should (string-search "Nash1960" (buffer-string)))))))))
+
+(ert-deftest zc-tempel-region ()
+  (skip-unless (require 'tempel nil t))
+  (let ((tempel-path "/nonexistent") (transient-mark-mode t))
+    (zc-test-with-zotero
+      (zc-test-in 'xml "|esse est"
+        (push-mark (point-max) t t)
+        (cl-letf (((symbol-function 'zotero-cite--read)
+                   (lambda (&rest _) (zotero-cite--item "Nash1960"))))
+          (zc-test-answering '("") (zotero-cite-insert-template 'zquote)))
+        (should (equal (buffer-string)
+                       (concat "<cit><quote>esse est</quote><bibl><ref target=\"#Nash1960\">"
+                               "Nash 1960</ref></bibl></cit>")))))))
+
+(ert-deftest zc-tempel-insert-with ()
+  "`zotero-cite-insert' with a template, and the cases without it."
+  (skip-unless (require 'tempel nil t))
+  (let ((tempel-path "/nonexistent") (zotero-cite-insert-with '((latex . ztext))))
+    (zc-test-with-zotero
+      (cl-letf (((symbol-function 'zotero-cite--read)
+                 (lambda (&rest _) (zotero-cite--item "Nash1960"))))
+        (zc-test-in 'latex "|"
+          (zc-test-answering '("5") (zotero-cite-insert))
+          (should (equal (buffer-string) "\\textcite[5]{Nash1960}")))
+        ;; En una cita, la obra se suma a ella
+        (zc-test-in 'latex "\\autocite{A}|"
+          (zc-test-answering '("") (zotero-cite-insert))
+          (should (equal (buffer-string) "\\autocite{A,Nash1960}")))
+        (zc-test-in 'org "|"
+          (zc-test-answering '("") (zotero-cite-insert))
+          (should (equal (buffer-string) "[cite:@Nash1960]"))))
+      ;; Si se cancela, no queda nada a medias
+      (zc-test-in 'latex "a|"
+        (cl-letf (((symbol-function 'zotero-cite--read) (lambda (&rest _) (user-error "No"))))
+          (should-error (zotero-cite-insert) :type 'user-error))
+        (should (equal (buffer-string) "a"))))))
+
+(ert-deftest zc-tempel-own-file ()
+  "A template of one's own file can cite, and wins over the package's."
+  (skip-unless (require 'tempel nil t))
+  (zc-test-with-folder
+    (let ((tempel-path (expand-file-name "tempel.eld")))
+      (write-region (concat "nxml-mode\n(note \"<note>\" (zotero cite) \"</note>\")\n"
+                            "(zquote \"<q>\" (zotero key) \"</q>\")\n(plain \"x\" p)\n")
+                    nil tempel-path nil 'silent)
+      (with-temp-buffer
+        (delay-mode-hooks (nxml-mode))
+        (zotero-cite-mode)
+        (should (equal (mapcar #'car (zotero-cite--tempel-templates)) '(note zquote zfoot)))
+        (cl-letf (((symbol-function 'zotero-cite--read)
+                   (lambda (&rest _) (zotero-cite--item "Nash1960"))))
+          (zotero-cite-insert-template 'zquote)
+          (should (equal (buffer-string) "<q>Nash1960</q>")))
+        ;; Sin el modo, Tempel queda como estaba
+        (zotero-cite-mode -1)
+        (should-not (memq #'zotero-cite--template-list
+                          (ensure-list tempel-template-sources)))))))
+
+(ert-deftest zc-without-tempel ()
+  (cl-letf (((symbol-function 'zotero-cite--tempel-setup) #'ignore))
+    (zc-test-in 'latex "|"
+      (zotero-cite-mode)
+      (should-error (zotero-cite-insert-template 'ztext) :type 'user-error))))
 
 ;;;; Completar claves en el texto
 
