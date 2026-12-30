@@ -210,6 +210,11 @@ that the citations in the manual are those that the package writes.  And to
 keep them so, four new tests read the LaTeX files: they fail if an option or a
 key is missing there, if a name does not exist, or if the version is another.
 
+From this version on, the source of each release is deposited on Zenodo, which
+keeps it and gives it a DOI, so that the package can be cited too.  The tool,
+`tools/zenodo.py`, is the one of my other programs, and runs at the end of
+`tools/release.py`.
+
 Testing
 -------
 
@@ -222,7 +227,8 @@ manuals and the cheatsheets name every option and key, and above all what is
 written in the `.bib` files and what is left alone.  One of them,
 which runs only when asked, reads from the real Zotero.
 `tools/test.py` runs each test in an Emacs of its own, many at once, in a few
-seconds.
+seconds.  Another 28, in Python, check the deposit for Zenodo against a false
+one, with a throwaway key.
 
 I also used the package in a terminal with Vertico and my own library, and
 passed its results to the programs that read them: Biber and LaTeX, Org's

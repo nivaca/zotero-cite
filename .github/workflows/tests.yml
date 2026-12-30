@@ -51,3 +51,7 @@ jobs:
           git -C "$RUNNER_TEMP/tempel" fetch -q --depth 1 https://github.com/minad/tempel.git "$TEMPEL"
           git -C "$RUNNER_TEMP/tempel" checkout -q FETCH_HEAD
           TEMPEL_DIR="$RUNNER_TEMP/tempel" python tools/test.py -v
+
+      # (con una clave de prueba y un Zenodo falso)
+      - name: Test the Zenodo deposit
+        run: python test/test_zenodo.py

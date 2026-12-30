@@ -70,7 +70,7 @@ Better BibTeX solo informa de los adjuntos de la biblioteca propia. Los de los g
 
 ## Validación
 
-Hay 75 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Cuatro leen los manuales y las hojas de referencia: fallan si allí falta una opción o una tecla, o si se nombra algo que no existe. Una, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
+Hay 75 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Cuatro leen los manuales y las hojas de referencia: fallan si allí falta una opción o una tecla, o si se nombra algo que no existe. Una, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez. Otras 28, en Python, revisan el depósito para Zenodo contra uno falso, con una clave desechable.
 
 El paquete se usó también en una terminal, con Vertico y una biblioteca real, y sus resultados se pasaron a los programas que los leen: Biber y LaTeX, el analizador de Org, el citeproc de Pandoc y jing con el esquema de la TEI. Compila sin advertencias, y package-lint no encuentra problemas.
 
@@ -82,7 +82,7 @@ Necesita Emacs 31.1 o posterior y un Zotero abierto en el mismo computador, con 
 
 Fue desarrollado en Fedora Linux 45 con Emacs 31, Python 3.15 (solo para las pruebas) y git.
 
-El código está destinado al repositorio zotero-cite de GitHub (https://github.com/nivaca/zotero-cite); el historial de cambios está en `CHANGELOG_es.md`. Es software libre, bajo la GPL, versión 3 o posterior; el software que usa, con la licencia de cada uno, está en `docs/THIRD-PARTY_es.md`.
+El código está destinado al repositorio zotero-cite de GitHub (https://github.com/nivaca/zotero-cite); el historial de cambios está en `CHANGELOG_es.md`. Desde la 0.2.6, el código de cada versión se deposita también en Zenodo (https://doi.org/10.5281/zenodo.25813354). Es software libre, bajo la GPL, versión 3 o posterior; el software que usa, con la licencia de cada uno, está en `docs/THIRD-PARTY_es.md`.
 
 Se instala con straight.el o añadiendo su carpeta a `load-path`, como explica el README. `M-x zotero-cite-check` dice si Zotero y Better BibTeX responden y qué archivo `.bib` usa el documento. Los ajustes son opciones de Customize (`M-x customize-group RET zotero-cite`), que se guardan en el archivo de inicio de Emacs. Las dudas se atienden en nicolasvaughan@proton.me.
 

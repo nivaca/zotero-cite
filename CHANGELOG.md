@@ -3,6 +3,12 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Unreleased
+
+- Each version is also deposited on Zenodo, with a DOI (`tools/zenodo.py`,
+  called at the end by `tools/release.py`; `--no-zenodo` leaves it out). 0.2.6
+  is the first one there: 10.5281/zenodo.25813354 always leads to the newest.
+
 ## 0.2.6 — 2026-12-30
 
 - A user manual, `docs/MANUAL_en.pdf`, with every command, option and error

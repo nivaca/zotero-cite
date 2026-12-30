@@ -283,6 +283,10 @@ window are not among them: they were taken by hand in Zotero 11.
 
 `tools/release.py` makes, signs and publishes a version.
 
+Since 0.2.6 the source of each version is also kept on Zenodo, signed:
+[10.5281/zenodo.25813354](https://doi.org/10.5281/zenodo.25813354) (this DOI
+always leads to the newest version).
+
 ## License
 
 Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>

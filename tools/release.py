@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
 # This file is part of zotero-cite.  See the LICENSE file for details.
-"""Publica la versión actual: python3 tools/release.py [--dry-run] [--yes]
+"""Publica la versión actual: python3 tools/release.py [--dry-run] [--no-zenodo] [--yes]
 
 La versión es la cabecera Version de zotero-cite.el, y las notas, su sección
 de CHANGELOG.md.  En orden, el script:
@@ -17,7 +17,11 @@ de CHANGELOG.md.  En orden, el script:
      los cuatro PDF, y lo firma todo, con SHA256SUMS; comprueba las firmas solo con la clave pública publicada;
   4. pone una etiqueta firmada, la comprueba, y sube main y la etiqueta;
   5. crea la versión en GitHub, descarga cada archivo y lo compara;
-  6. guarda el zip en dist/, en lugar de los anteriores, y borra build/release/.
+  6. deposita el código de la etiqueta en Zenodo, con un DOI nuevo
+     (tools/zenodo.py), salvo con --no-zenodo; lo reúne y lo firma antes del
+     paso 4, para que un fallo ahí no deje media versión;
+  7. guarda el zip en dist/, en lugar de los anteriores, y borra build/release/
+     y build/zenodo/.
 
 Lo que ya está hecho se salta: después de un fallo basta con correrlo otra vez.
 --dry-run hace los pasos 1 a 3.  Sin --yes, pregunta antes del paso 4.
@@ -230,7 +234,16 @@ def tests():
         run(emacs, "--batch", "-Q", "--eval", "(setq byte-compile-error-on-warn t)",
             "-f", "batch-byte-compile", "zotero-cite.el", cwd=folder, env=runner.emacs_env(emacs))
     say("  byte-compiled without warnings")
-    run(sys.executable, "tools/test.py", "--emacs", emacs, capture=False)
+    # Las de tools/zenodo.py van en su propio proceso, a la vez que las demás
+    deposit = subprocess.Popen([sys.executable, "test/test_zenodo.py"], cwd=ROOT, text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        run(sys.executable, "tools/test.py", "--emacs", emacs, capture=False)
+    finally:
+        output = deposit.communicate()[0]
+    if deposit.returncode != 0:
+        raise Failure(f"test/test_zenodo.py failed:\n{output}")
+    say(f"  test/test_zenodo.py: {re.search(r'Ran .*', output).group(0)}, OK")
 
 
 def github_release(tag: str, body: str, assets: list[Path]):
@@ -268,6 +281,10 @@ def verify(tag: str, assets: list[Path]):
         say(f"  {asset.name} is the same file")
 
 
+def zenodo(*args):
+    run(sys.executable, "tools/zenodo.py", *args, capture=False)
+
+
 def keep_in_dist(asset: Path):
     """Copy ASSET to dist/, and delete the zips of older versions there."""
     DIST.mkdir(exist_ok=True)
@@ -284,6 +301,9 @@ def release(args):
     say("==> Checks")
     version, tag, tagged, notes = checks(key)
     say(f"  version {version}, tag {tag}")
+    # Sin token fallaría al final, con la versión ya en GitHub
+    if not args.no_zenodo:
+        zenodo("check-token")
     say("==> Tests")
     tests()
     say("==> Make the zip")
@@ -307,21 +327,29 @@ def release(args):
     if not args.yes and input(f"Tag {tag}, push and release? [y/N] ").strip().lower() not in ("y", "yes"):
         say("Stopped; nothing was tagged or pushed.")
         return
-    say("==> Tag and push")
+    say("==> Tag")
     if not (tagged and tag_verifies(tag, PUBLIC)):
         git(*TAGGER, "tag", "--force", "--sign", "--local-user", key, "--message", tag, tag)
     if not tag_verifies(tag, PUBLIC):
         raise Failure(f"git tag --verify {tag} fails with only {PUBLIC.name}")
     say(f"  git tag --verify {tag}: good, with only {PUBLIC.name}")
+    if not args.no_zenodo:
+        say("==> Collect the deposit for Zenodo")
+        zenodo("collect", "--tag", tag)
+    say("==> Push")
     git("push", f"git@github.com:{SLUG}.git", "main", tag)
     say(f"  pushed main and {tag}")
     say("==> GitHub")
     github_release(tag, body, assets)
     say("==> Check the downloads")
     verify(tag, assets)
+    if not args.no_zenodo:
+        say("==> Zenodo")
+        zenodo("upload", "--publish")
     say("==> Keep and clean up")
     keep_in_dist(asset)
     shutil.rmtree(OUT)
+    shutil.rmtree(ROOT / "build" / "zenodo", ignore_errors=True)
     say(f"==> {REPO} {version} released")
 
 
@@ -330,6 +358,7 @@ def main():
                                      description="Test, sign, tag and release the current version on GitHub.")
     parser.add_argument("--dry-run", action="store_true",
                         help="check, test, build and sign, and say what would follow")
+    parser.add_argument("--no-zenodo", action="store_true", help="do not deposit the version on Zenodo")
     parser.add_argument("--yes", action="store_true", help="do not ask before tagging and pushing")
     try:
         release(parser.parse_args())

@@ -290,6 +290,10 @@ de la ventana de Zotero no salen de ahí: están hechas a mano en Zotero 11.
 
 `tools/release.py` prepara, firma y publica una versión.
 
+Desde la 0.2.6, el código de cada versión se guarda también en Zenodo,
+firmado: [10.5281/zenodo.25813354](https://doi.org/10.5281/zenodo.25813354)
+(este DOI lleva siempre a la versión más nueva).
+
 ## Licencia
 
 Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
