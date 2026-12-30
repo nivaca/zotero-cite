@@ -24,6 +24,11 @@ keys, journals and libraries](docs/img/search.png)
 The package only talks to Zotero, at `127.0.0.1`. It never changes anything
 in your libraries.
 
+On a computer that several people use at the same time, any of them can
+listen on that port before Zotero starts, and would then get your searches
+and answer them. Zotero has no password there, so open it before searching;
+`C-c b ?` says whether Zotero and Better BibTeX answer.
+
 ## Installation
 
 With `use-package` and straight.el:

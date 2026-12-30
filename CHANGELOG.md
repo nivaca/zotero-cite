@@ -19,6 +19,7 @@ All notable changes to zotero-cite. The releases are on
   Markdown `<`, `$` and `@` are escaped; in Org, what would be a link, code or a
   macro is cut with an invisible character.
 - A citation key with characters that would end the citation is refused.
+- The READMEs say what to know on a computer shared by several users.
 
 ## 0.2.4 — 2026-12-30
 

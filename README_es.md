@@ -25,6 +25,12 @@ con sus claves, revistas y bibliotecas](docs/img/search.png)
 El paquete solo habla con Zotero, en `127.0.0.1`, y nunca cambia nada en tus
 bibliotecas. Sus mensajes están en inglés.
 
+En un computador que varias personas usan a la vez, cualquiera de ellas puede
+ocupar ese puerto antes de que arranque Zotero; recibiría entonces tus
+búsquedas y las respondería. Zotero no pide ahí ninguna contraseña, así que
+conviene abrirlo antes de buscar; `C-c b ?` dice si Zotero y Better BibTeX
+responden.
+
 ## Instalación
 
 Con `use-package` y straight.el:

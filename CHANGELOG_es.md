@@ -21,6 +21,7 @@ Los cambios notables de zotero-cite. Las versiones están en
   lo que sería un enlace, código o una macro se corta con un carácter
   invisible.
 - Se rechaza una clave con caracteres que cerrarían la cita.
+- Los README explican qué tener en cuenta en un computador compartido.
 
 ## 0.2.4 — 2026-12-30
 
