@@ -3,7 +3,7 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
-## Unreleased
+## 0.2.2 — 2026-12-30
 
 - Pictures in the README: the search, the pages, the completion of the keys
   and the templates. `tools/screenshots.py` takes them again; it needs no
