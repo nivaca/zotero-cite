@@ -333,13 +333,30 @@ Lists of strings go as vectors, and objects as alists."
     (`(,one . ,_) (concat one " et al."))))
 
 (defun zotero-cite--year (item)
-  "Return the year of ITEM as a string, empty if it has none."
+  "Return the year of ITEM as a string, empty if it has none.
+It can be a range (\"1995–1996\"), approximate (\"ca. 1995\"), before
+Christ (\"429 BC\"), or a date to be cited just as it was written."
   (let* ((issued (alist-get 'issued item))
-         (part (caar (alist-get 'date-parts issued)))
-         (text (format "%s" (or part (alist-get 'literal issued)
-                                (alist-get 'raw issued) ""))))
-    ;; Una fecha escrita a mano (“ca. 1277”) puede venir como texto
-    (if (string-match "-?[0-9]\\{3,4\\}" text) (match-string 0 text) text)))
+         (years (mapcar (lambda (part)
+                          (let ((year (car part)))
+                            (if (stringp year) (string-to-number year) year)))
+                        (alist-get 'date-parts issued)))
+         (raw (alist-get 'raw issued)))
+    (cond
+     ((car years)
+      (let* ((from (car years))
+             (to (or (cadr years) from))
+             ;; El “BC” va una vez si los dos años son anteriores a Cristo
+             (one (lambda (year)
+                    (if (< year 0) (format "%d BC" (- year)) (number-to-string year)))))
+        (concat (and (alist-get 'circa issued) "ca. ")
+                (cond ((= from to) (funcall one from))
+                      ((< to 0) (format "%d–%d BC" (- from) (- to)))
+                      (t (concat (funcall one from) "–" (funcall one to)))))))
+     ;; Desde Zotero 11, una fecha entre comillas se cita tal cual
+     ((alist-get 'literal issued) (format "%s" (alist-get 'literal issued)))
+     ((and raw (string-match "[0-9]\\{3,4\\}" raw)) (match-string 0 raw))
+     (t (or raw "")))))
 
 (defun zotero-cite--fold (string)
   "Return STRING in lower case and without accents."
@@ -389,14 +406,14 @@ Lists of strings go as vectors, and objects as alists."
   "Say how well ITEM answers to WORDS, already folded; more is better."
   (let ((names (mapcar #'zotero-cite--fold (zotero-cite--names item)))
         (key (zotero-cite--fold (zotero-cite--key item)))
-        (year (zotero-cite--year item))
+        (year (zotero-cite--fold (zotero-cite--year item)))
         (title (zotero-cite--fold (zotero-cite--field item 'title))))
     ;; La clave exacta pesa más que nada; luego el primer autor
     (cl-loop for word in words
              sum (cond ((equal word key) 8)
                        ((and names (string-prefix-p word (car names))) 4)
                        ((seq-some (lambda (name) (string-prefix-p word name)) names) 3)
-                       ((equal word year) 2)
+                       ((string-search word year) 2)
                        ((string-match-p (concat "\\b" (regexp-quote word)) title) 1)
                        (t 0)))))
 
@@ -1116,9 +1133,13 @@ If it is the only one, delete the whole citation."
 (defun zotero-cite--from-picker (picked)
   "Return PICKED, a work from Zotero's picker, as a cite."
   (let ((locator (zotero-cite--clean (alist-get 'locator picked)))
-        (label (or (alist-get 'label picked) "page"))
+        (label (or (zotero-cite--clean (alist-get 'label picked)) "page"))
+        ;; El nombre del campo cambia según la versión de Better BibTeX
+        (key (or (alist-get 'citationKey picked) (alist-get 'citekey picked)))
         (suffix (zotero-cite--clean (alist-get 'suffix picked))))
-    (list :key (alist-get 'citekey picked)
+    (unless (zotero-cite--clean key)
+      (user-error "Zotero did not say the citation key of the work"))
+    (list :key key
           :mark (and (alist-get 'suppressAuthor picked)
                      (eq (zotero-cite--syntax) 'markdown) "-")
           :before (zotero-cite--clean (alist-get 'prefix picked))

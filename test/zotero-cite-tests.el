@@ -258,6 +258,20 @@ It goes through the completion styles, as the real one does."
   (should-error (zotero-cite--check-status 500 "x\ny") :type 'user-error)
   (should-error (zotero-cite--check-status nil nil) :type 'user-error))
 
+(ert-deftest zc-years ()
+  "The dates that Zotero 11 sends, and the older ones."
+  (dolist (case '((((date-parts (1960))) . "1960") (((date-parts ("800"))) . "800")
+                  (((date-parts (1277 3 7))) . "1277")
+                  (((date-parts (1995) (1996))) . "1995–1996")
+                  (((date-parts (1995 1) (1995 3))) . "1995")
+                  (((date-parts (2004 6)) (circa . t)) . "ca. 2004")
+                  (((date-parts (-429))) . "429 BC")
+                  (((date-parts (-50) (-40))) . "50–40 BC")
+                  (((date-parts (-10) (14))) . "10 BC–14")
+                  (((literal . "s. XIII ex.")) . "s. XIII ex.")
+                  (((raw . "May 1950")) . "1950") (nil . "")))
+    (should (equal (zotero-cite--year (list (cons 'issued (car case)))) (cdr case)))))
+
 ;;;; Las páginas
 
 (ert-deftest zc-pages ()
@@ -410,7 +424,7 @@ FULL is the prefix argument.  Return the buffer's text."
 (ert-deftest zc-pick ()
   (zc-test-with-zotero
     (let ((zc-test--picked
-           (concat "[{\"citekey\":\"Nash1960\",\"locator\":\"12\",\"label\":\"page\","
+           (concat "[{\"citationKey\":\"Nash1960\",\"locator\":\"12\",\"label\":\"page\","
                    "\"prefix\":\"véase\",\"suffix\":\"\"},"
                    "{\"citekey\":\"Cicero\",\"locator\":\"3\",\"label\":\"chapter\","
                    "\"suffix\":\"etc.\"}]")))
@@ -421,6 +435,15 @@ FULL is the prefix argument.  Return the buffer's text."
         (with-timeout (5) (while (equal (buffer-string) "a  bc") (accept-process-output nil 0.05)))
         (should (equal (buffer-string)
                        "a [véase @Nash1960, p. 12; @Cicero, chap. 3, etc.] bc"))))))
+
+(ert-deftest zc-pick-without-key ()
+  "A work without a key is refused, not cited as nothing."
+  (should-error (zotero-cite--from-picker '((locator . "1"))) :type 'user-error)
+  ;; The label comes empty when there is no locator
+  (should (equal (plist-get (zotero-cite--from-picker
+                             '((citekey . "A") (label . "") (locator . "3")))
+                            :after)
+                 "3")))
 
 (ert-deftest zc-pick-nothing ()
   (zc-test-with-zotero
@@ -619,6 +642,8 @@ FULL is the prefix argument.  Return the buffer's text."
 
 (ert-deftest zc-live-search-and-export ()
   (skip-unless (getenv "ZOTERO_CITE_LIVE"))
+  (when-let* ((port (getenv "ZOTERO_CITE_PORT")))
+    (setq zotero-cite-port (string-to-number port)))
   (zotero-cite-check)
   (let* ((cache (make-hash-table :test #'equal))
          (item (or (car (zotero-cite--search "19" cache)) (ert-skip "Empty library")))

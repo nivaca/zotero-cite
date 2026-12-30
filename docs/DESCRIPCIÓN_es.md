@@ -34,19 +34,23 @@ Better BibTeX encuentra bien una palabra, pero nada cuando hay dos: “nash” d
 
 Una misma clave puede existir en dos bibliotecas para dos ediciones distintas. El archivo `.bib` anota de qué biblioteca salió cada entrada, de modo que la obra elegida no se cambie por su homónima en otra sesión.
 
+### Las fechas
+
+Zotero 11 admite intervalos, fechas aproximadas y años anteriores a Cristo. El paquete los escribe completos (`1995–1996`, `ca. 1995`, `429 BC`), y deja tal cual las fechas entre comillas.
+
 ### Las referencias
 
 Zotero da la referencia en HTML, en cualquier estilo CSL instalado, y el paquete convierte cursivas, versalitas y superíndices a la sintaxis del documento. En TEI hace el `<listBibl>` completo. Una clave que no sirve de `xml:id`, como `Kant:1992`, se escribe `Kant_1992`.
 
 ## Validación
 
-Hay 40 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
+Hay 42 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
 
 El paquete se usó también en una terminal, con Vertico y una biblioteca real, y sus resultados se pasaron a los programas que los leen: Biber y LaTeX, el analizador de Org, el citeproc de Pandoc y jing con el esquema de la TEI. Compila sin advertencias, y package-lint no encuentra problemas.
 
 ## Plataforma
 
-Necesita Emacs 31.1 o posterior y un Zotero abierto en el mismo computador, con Better BibTeX. Fue probado en Linux con Zotero 10.0 y Better BibTeX 9.0. El código prevé también macOS y Windows, donde todavía no se ha probado. No necesita internet: solo se conecta con Zotero, en `127.0.0.1`.
+Necesita Emacs 31.1 o posterior y un Zotero abierto en el mismo computador, con Better BibTeX. Fue probado en Linux con Zotero 10 y 11 y Better BibTeX 9.0. El código prevé también macOS y Windows, donde todavía no se ha probado. No necesita internet: solo se conecta con Zotero, en `127.0.0.1`.
 
 ## Ambiente
 

@@ -6,7 +6,7 @@ the minibuffer and inserts the citation in the syntax of the document:
 LaTeX, Org, Markdown or TEI XML.  Nicolas Vaughan made it in December 2026,
 to have in Emacs what Zotero's add-in gives in LibreOffice: to look for a
 work and cite it without leaving the text.  Here I explain how it was made,
-in five stages.
+in six stages.
 
 zotero-cite is free software, under the GNU General Public License, version
 3 or later, like Emacs itself.  It talks to Zotero (AGPL, version 3) through
@@ -92,10 +92,21 @@ Two commands take the work at point to Zotero, one to see it and one to open
 its PDF.  Better BibTeX tells the attachments of the personal library only,
 so for the works of a group both do the same.
 
+6. Zotero 11
+------------
+
+Zotero 11 came out in the same days, and I tried the package with it in a
+separate copy, with an empty library.  The search and the exports had not
+changed, but two things were wrong.  The new dates came out badly: a range
+kept only its first year, and 429 BC was “-429”.  And the citation window
+gave the key under another name than I expected, so the citation was
+written without it.  Both are corrected, and a work without a key is now
+refused.
+
 Testing
 -------
 
-There are 40 tests.  They talk to a false Zotero, a small server inside the
+There are 42 tests.  They talk to a false Zotero, a small server inside the
 same Emacs, that repeats the behaviour of the real one, with its searches
 that fail with two words.  They check the search and the order of its
 results, the round trip of the citations in LaTeX, Org and Markdown, the

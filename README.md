@@ -19,7 +19,7 @@ Nash 1960  Giles of Rome: A Pupil but not a Disciple…     Nash1960 · Readings
 - Zotero, running in the same computer, with the
   [Better BibTeX](https://retorque.re/zotero-better-bibtex/) add-on, which
   gives each work its citation key and answers the searches. It was tested
-  with Zotero 10.0 and Better BibTeX 9.0.
+  with Zotero 10 and 11 and Better BibTeX 9.0.
 
 The package only talks to Zotero, at `127.0.0.1`. It never changes anything
 in your libraries.
@@ -87,6 +87,9 @@ asking for works until you finish, and in LaTeX asks for the command.
 | Org | `[cite:see @Nash1960 pp. 12-15]` |
 | Markdown | `[see @Nash1960, pp. 12-15]` |
 | XML | `<bibl>see <ref target="#Nash1960">Nash 1960</ref>, <citedRange unit="page" from="12" to="15">12-15</citedRange></bibl>` |
+
+The dates of Zotero 11 are written whole in the list and in XML: `1995–1996`,
+`ca. 1995`, `429 BC`, or the exact text of a date between quotation marks.
 
 In LaTeX the command is `\autocite`, or `\citep` if the document loads
 natbib, or `\cite` if it has a `\bibliography`; `zotero-cite-latex-command`
@@ -159,7 +162,10 @@ python3 tools/test.py
 
 It runs each test in an Emacs of its own, several at once, with Python 3.14
 or later. The tests bring a false Zotero; with `ZOTERO_CITE_LIVE=1` they also
-ask the real one, without changing anything.
+ask the real one (at the port `ZOTERO_CITE_PORT`, if given), without changing
+anything.
+
+`tools/release.py` makes, signs and publishes a version.
 
 ## License
 
