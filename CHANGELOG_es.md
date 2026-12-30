@@ -9,6 +9,8 @@ Los cambios notables de zotero-cite. Las versiones están en
   archivo `.bib` o el maestro que declare allí se rechaza, salvo que el
   documento esté en ese mismo computador. Para usar uno se indica en
   `zotero-cite-bib-file`.
+- Al guardar solo se leen archivos regulares que terminen en `.bib`. Un
+  documento que declarara un dispositivo, como `/dev/zero`, llenaba la memoria.
 
 ## 0.2.4 — 2026-12-30
 

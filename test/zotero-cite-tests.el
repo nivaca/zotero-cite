@@ -789,6 +789,20 @@ ANSWERS are the work to search and then the pages."
         (setq default-directory "/zc:host:/")
         (should (equal (car (zotero-cite--bib)) "/zc:host:/a.bib"))))))
 
+(ert-deftest zc-bib-not-regular ()
+  "Only regular .bib files are read: never a device, nor a pipe."
+  (skip-unless (file-exists-p "/dev/null"))
+  (zc-test-with-folder
+    (make-symbolic-link "/dev/null" "link.bib")
+    (should-error (zotero-cite--file-text (expand-file-name "link.bib")) :type 'user-error)
+    (should-not (zotero-cite--file-text (expand-file-name "none.bib")))
+    ;; Al guardar, ni siquiera se mira lo que no es un .bib
+    (write-region zotero-cite--bib-mark nil "r.txt" nil 'silent)
+    (zc-test-in 'latex "\\addbibresource{r.txt}\\cite{Nash1960}"
+      (cl-letf (((symbol-function 'zotero-cite--file-text) (lambda (_) (ert-fail "It was read"))))
+        (zotero-cite--after-save)
+        (should-not zc-test--calls)))))
+
 (ert-deftest zc-bib-made ()
   (zc-test-with-folder
     (zc-test-in 'latex "\\addbibresource{r.bib} \\cite{Nash1960,Kant:1992,Nowhere} \\nocite{*}"

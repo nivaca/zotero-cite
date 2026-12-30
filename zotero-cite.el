@@ -1898,8 +1898,12 @@ FILE is absolute."
           (zotero-cite--declared-bib)))))))
 
 (defun zotero-cite--file-text (file)
-  "Return the text of FILE, or nil if it does not exist."
+  "Return the text of FILE, or nil if it does not exist.
+Signal a `user-error' if it is not a regular file."
   (when (file-exists-p file)
+    ;; Un dispositivo como /dev/zero no se acaba nunca, y una tubería espera
+    (unless (file-regular-p file)
+      (user-error "%s is not a regular file" file))
     (with-temp-buffer
       (let ((coding-system-for-read 'utf-8)) (insert-file-contents file))
       (buffer-string))))
@@ -2008,6 +2012,7 @@ Do nothing unless the package made that file and it lacks some."
     ;; Whatever happens here, the document itself is already saved
     (condition-case err
         (when-let* ((bib (zotero-cite--bib))
+                    ((string-suffix-p ".bib" (car bib) t))
                     (text (zotero-cite--file-text (car bib)))
                     ((string-prefix-p zotero-cite--bib-mark text))
                     ((not (eq (zotero-cite--syntax) 'xml)))
