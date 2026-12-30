@@ -10,6 +10,7 @@ All notable changes to zotero-cite. The releases are on
   that same computer. Set `zotero-cite-bib-file` to use one.
 - Only regular files that end in `.bib` are read on saving. A document that
   declared a device, such as `/dev/zero`, filled the memory.
+- `zotero-cite-open` opens in Emacs only regular files of this computer.
 
 ## 0.2.4 — 2026-12-30
 

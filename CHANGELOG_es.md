@@ -11,6 +11,7 @@ Los cambios notables de zotero-cite. Las versiones están en
   `zotero-cite-bib-file`.
 - Al guardar solo se leen archivos regulares que terminen en `.bib`. Un
   documento que declarara un dispositivo, como `/dev/zero`, llenaba la memoria.
+- `zotero-cite-open` solo abre en Emacs archivos regulares de este computador.
 
 ## 0.2.4 — 2026-12-30
 

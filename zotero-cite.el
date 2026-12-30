@@ -2170,6 +2170,12 @@ to communicate with Zotero\"."
          (files (zotero-cite--files item))
          (file (and (consp files) (zotero-cite--choose-file files))))
     (cond ((and file (eq zotero-cite-open-in 'emacs))
+           ;; Mirar un archivo remoto ya sería conectarse: se pregunta antes
+           ;; por el nombre, y solo después qué clase de archivo es
+           (when (file-remote-p (car file))
+             (user-error "The file is in another computer: %s" (car file)))
+           (when (and (file-exists-p (car file)) (not (file-regular-p (car file))))
+             (user-error "%s is not a regular file" (car file)))
            (find-file-other-window (car file)))
           (file
            (zotero-cite--open-url (cdr file))

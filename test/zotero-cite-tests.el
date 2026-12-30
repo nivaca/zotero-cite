@@ -934,6 +934,24 @@ ANSWERS are the work to search and then the pages."
           (let ((zotero-cite-open-in 'emacs)) (zotero-cite-open))
           (should (equal opened "/x/García - a.pdf")))))))
 
+(ert-deftest zc-open-in-emacs ()
+  "Emacs opens regular files of this computer, and nothing else."
+  (let* ((file (make-temp-file "zc" nil ".pdf"))
+         (zotero-cite-open-in 'emacs)
+         (path nil) (opened nil))
+    (unwind-protect
+        (cl-letf (((symbol-function 'zotero-cite--item-at-point) #'ignore)
+                  ((symbol-function 'zotero-cite--files) (lambda (_) (list (cons path "zotero://x"))))
+                  ((symbol-function 'find-file-other-window) (lambda (name) (push name opened))))
+          (dolist (bad '("/ssh:x@host.invalid:/a.pdf" "/dev/null"))
+            (setq path bad)
+            (should-error (zotero-cite-open) :type 'user-error))
+          (should-not opened)
+          (setq path file)
+          (zotero-cite-open)
+          (should (equal opened (list file))))
+      (delete-file file))))
+
 (ert-deftest zc-choose-file ()
   (let ((asked 0))
     (cl-letf (((symbol-function 'completing-read)
