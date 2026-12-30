@@ -6,11 +6,8 @@ Markdown (Pandoc) or XML (TEI). It also inserts formatted references, keeps
 the `.bib` file of the document up to date, and opens the works cited in
 Zotero.
 
-```
-Cite: nash giles
-Nash 1956  Giles of Rome and the Subject of Theology      Nash1956 · Mediaeval Studies · SCTA
-Nash 1960  Giles of Rome: A Pupil but not a Disciple…     Nash1960 · Readings in Ancient… · SCTA
-```
+![Emacs with a LaTeX document; below, the works found for “quine”, with their
+keys, journals and libraries](docs/img/search.png)
 
 ## What it needs
 
@@ -78,6 +75,10 @@ gets what it expects: `[12--15]` in LaTeX, `pp. 12-15` in Org and Markdown.
 Any other text goes as it is: `chap. 3`, `fol. 12r`, `1094a1`, or
 `12, my italics`.
 
+![The question about the pages, answered with 20-23](docs/img/pages.png)
+
+![The citation in the document, a cite command with its pages and key](docs/img/cited.png)
+
 If point is on a citation, or just after it, the new work is added to it:
 `\cite[3]{A}` becomes `\cites[3]{A}[12]{B}`.
 
@@ -107,6 +108,9 @@ with Corfu) completes the key inside a citation: after `\cite{`, `[cite:@`
 or `@`. What you type is searched as above, so `\cite{aquinas` also
 offers the works with that word in the title. With Zotero closed it offers
 nothing, and the other completions of the buffer go on.
+
+![Inside \cite{aquinas}, a list with the two works that have that word in the
+title](docs/img/complete.png)
 
 ### Templates
 
@@ -151,6 +155,16 @@ and these ones, which can be changed in `zotero-cite-templates`:
 | `zfoot` | LaTeX, XML | A citation in a footnote |
 | `zname` | LaTeX | Only the author, `\citeauthor` |
 | `zquote` | All | A quotation, with the region in it, and its citation |
+
+![The four templates offered in a LaTeX document](docs/img/templates.png)
+
+With `zquote`, a quotation selected in a TEI file…
+
+![A phrase selected inside a paragraph in TEI](docs/img/region.png)
+
+…goes inside a `<cit>`, with its citation:
+
+![The same phrase inside cit and quote, followed by the bibl](docs/img/quote.png)
 
 They also expand by name, as any other template of Tempel. That way the
 questions come when part of the text is already written: if you cancel, undo
@@ -236,6 +250,9 @@ or later. Those of the templates are skipped if Tempel is not in
 `$TEMPEL_DIR` nor in the folder of straight.el. The tests bring a false
 Zotero; with `ZOTERO_CITE_LIVE=1` they also ask the real one (at the port
 `ZOTERO_CITE_PORT`, if given), without changing anything.
+
+`tools/screenshots.py` takes the pictures of this page again, in a virtual
+display and with a few sample works in place of Zotero.
 
 `tools/release.py` makes, signs and publishes a version.
 

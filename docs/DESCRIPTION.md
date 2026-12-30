@@ -138,6 +138,16 @@ Tempel asks its questions when part of the text is already in the buffer.
 The command `zotero-cite-insert-template` asks before, so that nothing is left
 if one cancels.
 
+9. Pictures
+-----------
+
+The README explained in words what is much easier to see, so I added
+pictures.  I did not want my own library in them, nor to take them again by
+hand after each change.  A script, `tools/screenshots.py`, opens a clean
+Emacs in a virtual display, types the keys and saves each step.  The works
+come from a small server that answers like Zotero, with a few books and
+articles that any philosopher knows.
+
 Testing
 -------
 

@@ -50,6 +50,10 @@ Con `zotero-cite-mode`, `completion-at-point` completa la clave dentro de una ci
 
 Con Tempel, que es opcional, una plantilla puede citar con el elemento `(zotero CAMPO)`. La obra se pregunta una sola vez por plantilla y queda guardada en ella como un campo sin texto, de donde la toman los demás elementos. `zotero-cite-insert-template` pregunta antes de escribir nada, así que cancelar no deja restos en el documento.
 
+### Las capturas
+
+`tools/screenshots.py` hace las imágenes del README: abre un Emacs limpio en una pantalla virtual, escribe las teclas y guarda cada paso. En lugar de Zotero responde un servidor pequeño con unas cuantas obras conocidas, así que las imágenes no muestran la biblioteca de nadie.
+
 ### Los adjuntos
 
 Better BibTeX solo informa de los adjuntos de la biblioteca propia. Los de los grupos se piden a la API local de Zotero, que debe estar permitida en sus ajustes; si no lo está, se muestra la obra en Zotero. El PDF se abre en Zotero o en Emacs (`zotero-cite-open-in`). La idea de usar esa API, la de elegir el programa y la de quitar las etiquetas HTML de los títulos vienen de emacs-zotero, de Folkert van der Beek.

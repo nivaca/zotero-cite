@@ -3,6 +3,12 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Sin publicar
+
+- Capturas en el README: la búsqueda, las páginas, las claves que se
+  completan y las plantillas. `tools/screenshots.py` las vuelve a hacer, sin
+  necesidad de Zotero. El paquete no cambia.
+
 ## 0.2.1 — 2026-12-30
 
 - Las citas nuevas en LaTeX usan `\cite` en lugar de `\autocite`; con

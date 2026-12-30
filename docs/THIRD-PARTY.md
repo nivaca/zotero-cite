@@ -43,3 +43,6 @@ What is used to test it
 | ERT (part of GNU Emacs) | The tests in `test/zotero-cite-tests.el` | GPL-3.0-or-later |
 | [Python](https://www.python.org/) 3.14 or later | Runs the tests in parallel (`tools/test.py`) | PSF-2.0 |
 | [package-lint](https://github.com/purcell/package-lint), by Steve Purcell | Checks the conventions of Emacs packages | GPL-3.0-or-later |
+| [Vertico](https://github.com/minad/vertico) and [Corfu](https://github.com/minad/corfu), by Daniel Mendler | Show the lists in the pictures (`tools/screenshots.py`) | GPL-3.0-or-later |
+| [Modus themes](https://protesilaos.com/emacs/modus-themes), by Protesilaos Stavrou (part of GNU Emacs) | The colours of the pictures | GPL-3.0-or-later |
+| [ImageMagick](https://imagemagick.org/), [xdotool](https://github.com/jordansissel/xdotool), by Jordan Sissel, and [Xvfb](https://www.x.org/) | Take the pictures in a virtual display | ImageMagick, BSD-3-Clause and MIT |
