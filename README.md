@@ -1,0 +1,176 @@
+# zotero-cite
+
+Searches your Zotero libraries from Emacs, as you type, and inserts the
+citation in the syntax of the document: LaTeX (biblatex or natbib), Org,
+Markdown (Pandoc) or XML (TEI). It also inserts formatted references, keeps
+the `.bib` file of the document up to date, and opens the works cited in
+Zotero.
+
+```
+Cite: nash giles
+Nash 1956  Giles of Rome and the Subject of Theology      Nash1956 · Mediaeval Studies · SCTA
+Nash 1960  Giles of Rome: A Pupil but not a Disciple…     Nash1960 · Readings in Ancient… · SCTA
+```
+
+## What it needs
+
+- Emacs 31.1 or later. It depends on no other package; with Vertico the
+  results appear while you type, and with the standard minibuffer, on `TAB`.
+- Zotero, running in the same computer, with the
+  [Better BibTeX](https://retorque.re/zotero-better-bibtex/) add-on, which
+  gives each work its citation key and answers the searches. It was tested
+  with Zotero 10.0 and Better BibTeX 9.0.
+
+The package only talks to Zotero, at `127.0.0.1`. It never changes anything
+in your libraries.
+
+## Installation
+
+With `use-package` and straight.el, from a folder with the source:
+
+```elisp
+(use-package zotero-cite
+  :straight (:type nil :local-repo "~/path/to/zotero-cite")
+  :bind-keymap ("C-c b" . zotero-cite-map)
+  :hook ((LaTeX-mode org-mode markdown-mode) . zotero-cite-mode))
+```
+
+Without a package manager:
+
+```elisp
+(add-to-list 'load-path "~/path/to/zotero-cite")
+(require 'zotero-cite)
+(keymap-global-set "C-c b" zotero-cite-map)
+(add-hook 'LaTeX-mode-hook #'zotero-cite-mode)
+```
+
+`M-x zotero-cite-check` says whether Zotero and Better BibTeX answer, which
+libraries there are, and which `.bib` file the document uses.
+
+## Commands
+
+The keys are those of `zotero-cite-map`, after the prefix you chose.
+
+| Key | Command | What it does |
+|---|---|---|
+| `i` | `zotero-cite-insert` | Search a work and cite it |
+| `e` | `zotero-cite-edit` | Change the pages, or the text before, of the citation at point |
+| `k` | `zotero-cite-remove` | Take the work at point out of its citation |
+| `p` | `zotero-cite-pick` | Cite with Zotero's own citation window |
+| `r` | `zotero-cite-insert-reference` | Insert the formatted reference of a work |
+| `l` | `zotero-cite-insert-bibliography` | Insert the references of all the works cited |
+| `b` | `zotero-cite-update-bib` | Bring the works cited into the `.bib` file |
+| `o` | `zotero-cite-open` | Open the PDF of the work at point in Zotero |
+| `z` | `zotero-cite-show` | Show the work at point in Zotero |
+| `?` | `zotero-cite-check` | Check the connection |
+
+### Citing
+
+Type any words of the author, the title or the year, in any order and
+without accents if you like, or the citation key. Before you type anything,
+the last works cited are offered.
+
+Then come the pages. Write only the numbers, `12` or `12-15`, and each syntax
+gets what it expects: `[12--15]` in LaTeX, `pp. 12-15` in Org and Markdown.
+Any other text goes as it is: `chap. 3`, `fol. 12r`, `1094a1`, or
+`12, my italics`.
+
+If point is on a citation, or just after it, the new work is added to it:
+`\autocite[3]{A}` becomes `\autocites[3]{A}[12]{B}`.
+
+With `C-u`, the command also asks for the text before (“see”), goes on
+asking for works until you finish, and in LaTeX asks for the command.
+
+| Syntax | Example |
+|---|---|
+| LaTeX | `\autocite[see][12--15]{Nash1960}` |
+| Org | `[cite:see @Nash1960 pp. 12-15]` |
+| Markdown | `[see @Nash1960, pp. 12-15]` |
+| XML | `<bibl>see <ref target="#Nash1960">Nash 1960</ref>, <citedRange unit="page" from="12" to="15">12-15</citedRange></bibl>` |
+
+In LaTeX the command is `\autocite`, or `\citep` if the document loads
+natbib, or `\cite` if it has a `\bibliography`; `zotero-cite-latex-command`
+sets another. In XML the citation follows a template,
+`zotero-cite-xml-template`, whose fields are explained in its documentation
+(`C-h v`). A citation in XML is edited by hand, in the text itself.
+
+### The `.bib` file
+
+`zotero-cite-update-bib` looks for the file that the document declares
+(`\addbibresource`, `\bibliography`, `#+bibliography:` or `bibliography:` in
+the YAML header; in a chapter, through AUCTeX's `TeX-master`) and brings into
+it the works cited. If the document declares none, it asks for one; you
+must then add the declaration to the document.
+
+What happens with the file depends on who made it:
+
+- **A file made by this command** has a first line that says so. It is
+  written again each time with fresh entries from Zotero, and keeps those
+  that other chapters may cite. With `C-u` it keeps only what this document
+  cites. When `zotero-cite-mode` is on, saving the document adds the works
+  cited since the last time.
+- **Any other `.bib` file** is never rewritten. The entries it lacks are
+  added at its end, and only when you use the command.
+
+The same key can exist in two libraries. The one you chose the work from is
+noted in the file, so that it is not mistaken later.
+
+### Formatted references
+
+`zotero-cite-insert-reference` and `zotero-cite-insert-bibliography` ask
+Zotero for the references in the CSL style of `zotero-cite-style`
+(`chicago-author-date` by default), with their italics in the syntax of the
+document. In XML, the bibliography is a `<listBibl>` where each `<bibl>` has
+the `xml:id` that the citations point to. A key that is not a valid `xml:id`
+is changed: `Kant:1992` gives `Kant_1992`.
+
+Zotero writes the references in its own language; set `zotero-cite-locale`
+to `"en-US"`, for example, for another one. Each reference is formatted on its
+own, so numeric styles lose their numbers.
+
+## Options
+
+`M-x customize-group RET zotero-cite` shows them all. The main ones:
+
+| Option | Meaning |
+|---|---|
+| `zotero-cite-libraries` | Libraries to use, the preferred one first; all by default |
+| `zotero-cite-ask-pages` | Whether to ask for the pages |
+| `zotero-cite-latex-command` | LaTeX command of new citations |
+| `zotero-cite-xml-template` | How a citation is written in XML |
+| `zotero-cite-style`, `zotero-cite-locale` | Style and language of the references |
+| `zotero-cite-syntax` | Syntax to use, whatever the mode (it can be set per file) |
+| `zotero-cite-program` | Program that opens `zotero://` links |
+
+## Limits
+
+- Zotero is searched by author, title, year and key. The title of the
+  journal or the book helps to narrow a search, but not on its own.
+- Better BibTeX tells the attachments of your own library only. For a work
+  of a group library, `zotero-cite-open` shows the work in Zotero instead.
+- The citations are not linked to Zotero as those of a word processor are:
+  LaTeX, Org or Pandoc format them when the document is exported.
+
+## Tests
+
+```sh
+python3 tools/test.py
+```
+
+It runs each test in an Emacs of its own, several at once, with Python 3.14
+or later. The tests bring a false Zotero; with `ZOTERO_CITE_LIVE=1` they also
+ask the real one, without changing anything.
+
+## License
+
+Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the [GNU General Public License](LICENSE) for more
+details.

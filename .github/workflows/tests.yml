@@ -1,0 +1,43 @@
+# Byte-compiles the package (warnings are errors), checks it with
+# package-lint and runs its ERT tests.  No Zotero is needed: the tests
+# bring a false one.
+
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: purcell/setup-emacs@v8.0
+        with:
+          version: "31.1"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: package-lint
+        run: |
+          git clone -q --depth 1 https://github.com/purcell/package-lint.git "$RUNNER_TEMP/package-lint"
+          emacs --batch -Q -L "$RUNNER_TEMP/package-lint" --eval "(require 'package-lint)" \
+            -f package-lint-batch-and-exit zotero-cite.el
+
+      - name: Byte-compile
+        run: |
+          emacs --batch -Q -L . --eval '(setq byte-compile-error-on-warn t)' \
+            -f batch-byte-compile zotero-cite.el
+          rm -f zotero-cite.elc
+
+      # (cada prueba en su propio Emacs, varias a la vez)
+      - name: Test
+        run: python tools/test.py -v

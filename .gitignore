@@ -1,0 +1,7 @@
+# byte-compiled files and the autoloads that package managers generate
+*.elc
+*-autoloads.el
+__pycache__/
+# what a build or a release leaves
+build/
+dist/

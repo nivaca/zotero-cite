@@ -1,0 +1,13 @@
+# Registro de cambios
+
+Los cambios notables de zotero-cite. Las versiones están en
+[GitHub](https://github.com/nivaca/zotero-cite/releases).
+
+## Sin publicar
+
+- Primera versión: búsqueda en Zotero desde el minibuffer, por medio de
+  Better BibTeX; citas en LaTeX, Org, Markdown y XML (`zotero-cite-insert`,
+  `-edit`, `-remove`, y `-pick` con la ventana del propio Zotero);
+  referencias con formato (`-insert-reference`, `-insert-bibliography`); el
+  archivo `.bib` del documento (`-update-bib`, y `zotero-cite-mode` al
+  guardar); y las obras abiertas en Zotero (`-open`, `-show`).

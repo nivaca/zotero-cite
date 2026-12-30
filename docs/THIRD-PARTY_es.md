@@ -1,0 +1,22 @@
+Software libre que usa zotero-cite
+==================================
+
+zotero-cite es software libre, bajo la Licencia Pública General de GNU,
+versión 3 o posterior (GPL-3.0-or-later).  El paquete es un solo archivo,
+`zotero-cite.el`.  Ninguno de los programas siguientes está copiado en él;
+cada uno se instala aparte y conserva su licencia.
+
+| Software | Para qué se usa | Licencia |
+|---|---|---|
+| [GNU Emacs](https://www.gnu.org/software/emacs/) 31.1 o posterior, con sus bibliotecas (`external-completion`, de João Távora, `cl-lib`, `seq`, `subr-x`) | El editor y la búsqueda en el minibuffer | GPL-3.0-or-later |
+| [Zotero](https://www.zotero.org/), de la Corporation for Digital Scholarship | Guarda las obras y da formato a las referencias | AGPL-3.0 |
+| [Better BibTeX for Zotero](https://github.com/retorquere/zotero-better-bibtex), de Emiliano Heyns | Da las claves de cita, responde las búsquedas y exporta las entradas del `.bib`.  Se leyó su código para saber cómo responde su interfaz JSON-RPC; no se copió nada | MIT |
+
+Lo que se usa para probarlo
+---------------------------
+
+| Software | Para qué se usa | Licencia |
+|---|---|---|
+| ERT (parte de GNU Emacs) | Las pruebas de `test/zotero-cite-tests.el` | GPL-3.0-or-later |
+| [Python](https://www.python.org/) 3.14 o posterior | Corre las pruebas en paralelo (`tools/test.py`) | PSF-2.0 |
+| [package-lint](https://github.com/purcell/package-lint), de Steve Purcell | Revisa las convenciones de los paquetes de Emacs | GPL-3.0-or-later |

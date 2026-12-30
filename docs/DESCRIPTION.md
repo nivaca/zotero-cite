@@ -1,0 +1,113 @@
+How zotero-cite was made
+========================
+
+zotero-cite is an Emacs package that searches the libraries of Zotero from
+the minibuffer and inserts the citation in the syntax of the document:
+LaTeX, Org, Markdown or TEI XML.  Nicolas Vaughan made it in December 2026,
+to have in Emacs what Zotero's add-in gives in LibreOffice: to look for a
+work and cite it without leaving the text.  Here I explain how it was made,
+in five stages.
+
+zotero-cite is free software, under the GNU General Public License, version
+3 or later, like Emacs itself.  It talks to Zotero (AGPL, version 3) through
+its add-on Better BibTeX (MIT licence), and uses no other library.  The full
+list, with the tools used to test it, is in `docs/THIRD-PARTY.md`.
+
+Nicolas Vaughan is Associate Professor of Literature at the School of Arts
+and Humanities of the Universidad de los Andes, Bogotá, Colombia.
+
+1. Three designs
+----------------
+
+Zotero can be reached from another program in several ways, and I weighed
+three.  The first was to open Zotero's own citation window from Emacs, and
+insert what it gives; it is little work, but one leaves the editor for each
+citation.  The second was to search from the minibuffer and leave the format
+of the citations to LaTeX, Org or Pandoc.  The third was to implement the
+protocol of the word processors, where Zotero itself writes the citations
+and the bibliography.  This last one needs hidden fields in the document,
+and a plain text has nowhere to hide them.
+
+I chose the second, and kept the first as one more command,
+`zotero-cite-pick`.
+
+2. The search
+-------------
+
+Better BibTeX answers requests in JSON at a local port, and one of its
+methods is a search.  It finds one word well, but nothing when there are
+two: “nash” gave five works, and “nash 1960” none.  So the package asks
+each word on its own and crosses the answers.  A work stays if every word is
+in Zotero's answer for that word or in the data of the work, which also
+allows to narrow a search with the title of a journal, and to forget the
+accents.
+
+The list in the minibuffer uses `external-completion`, a library of Emacs
+for tables that another program filters.  The results come while one types,
+with Vertico, and no package is required.  Each answer takes less than a
+tenth of a second in a library of some 1400 works.  The connection is a
+small HTTP client of its own, which closes cleanly when a new key interrupts
+a search.
+
+3. The citations
+----------------
+
+Each syntax has a reader and a writer, and between them there is one
+structure: the works, each with its pages and the text before it.  Adding a
+second work, changing the pages or removing a work is then the same
+operation everywhere: read, change, write.  In LaTeX this turns
+`\autocite[3]{A}` into `\autocites[3]{A}[12]{B}`.
+
+The pages are written as numbers, and each syntax gets its form of them.
+The package has to know what is a page and what is not: “12-15” takes a
+“pp.” in Org and Markdown, but “1094a1”, “1.2.3” and “12r” do not.
+
+XML has no syntax of its own for citations, so there they follow a template.
+The one that comes with the package gives a TEI `<bibl>` with a `<ref>` and a
+`<citedRange>`, which I validated with the schema of the TEI.  Some of my
+keys, such as `Kant:1992`, are not valid as `xml:id`, and are changed.
+
+4. The .bib file
+----------------
+
+LaTeX, Org and Pandoc need a `.bib` file, and the package makes it with the
+works that the document cites.  Here the danger was to destroy a file kept by
+hand.  A file made by the package says so in its first line, and only such a
+file is written again; to any other, the package adds the entries it lacks,
+at the end.
+
+The other problem was that a key can exist in two libraries, for two
+different editions.  The file notes the library of each entry, so that the
+work chosen today is not changed for its namesake tomorrow.
+
+5. The references
+-----------------
+
+Zotero also gives the formatted reference, in HTML and in any style that is
+installed.  The package turns its italics, small capitals and superscripts
+into those of each syntax.  In TEI, `zotero-cite-insert-bibliography` makes
+the whole `<listBibl>`, with the `xml:id` that the citations point to.
+
+Two commands take the work at point to Zotero, one to see it and one to open
+its PDF.  Better BibTeX tells the attachments of the personal library only,
+so for the works of a group both do the same.
+
+Testing
+-------
+
+There are 40 tests.  They talk to a false Zotero, a small server inside the
+same Emacs, that repeats the behaviour of the real one, with its searches
+that fail with two words.  They check the search and the order of its
+results, the round trip of the citations in LaTeX, Org and Markdown, the
+insertion and the changes, the template of XML, the references, and above
+all what is written in the `.bib` files and what is left alone.  One of them,
+which runs only when asked, reads from the real Zotero.
+`tools/test.py` runs each test in an Emacs of its own, many at once, in a few
+seconds.
+
+I also used the package in a terminal with Vertico and my own library, and
+passed its results to the programs that read them: Biber and LaTeX, Org's
+parser, Pandoc's citeproc, and jing with the schema of the TEI.
+
+The package is one file of some 1700 lines, `zotero-cite.el`; the tests have
+some 640.
