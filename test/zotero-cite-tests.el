@@ -724,6 +724,52 @@ ANSWERS are the work to search and then the pages."
     (should (string-prefix-p "A &amp; B, <hi rend=\"italic\">T x_y</hi> "
                              (zotero-cite--from-html html 'xml)))))
 
+(ert-deftest zc-escape-hostile-text ()
+  "The text of a work never becomes commands in the document."
+  (dolist (case
+           '((latex "https://x.org/}\\input{/etc/passwd}"
+                    "\\url{https://x.org/%7D%5Cinput%7B/etc/passwd%7D}")
+             (latex "(https://x.org/a_b%20c?d=1&amp;e#f)." "(https://x.org/a\\_b\\%20c?d=1\\&e\\#f).")
+             (latex "https://x.org/a_b%20c?d=1&amp;e#f)." "\\url{https://x.org/a_b%20c?d=1&e#f}).")
+             (markdown "&lt;script&gt; $x$ @a https://x/](javascript:y)"
+                       "\\<script> \\$x\\$ \\@a https://x/%5D(javascript:y)")
+             (org "[[elisp:(f)][T]]" "[\u200c[elisp\u200c:(f)][T]]")
+             ;; Las etiquetas que no se escriben no esconden nada
+             (org "[<span></span>[shell:ls]]" "[\u200c[shell\u200c:ls]]")
+             (org "src_elisp{(f)} call_x() @@html:y@@" "src\u200c_elisp{(f)} call\u200c_x() @\u200c@html\u200c:y@\u200c@")
+             (org "#+include: x %%(f) {{{m}}} \\input" "#\u200c+include: x %\u200c%(f) {\u200c{\u200c{m}}} \\\u200cinput")
+             (org "&lt;&lt;x>> [fn:1] [cite:@a]" "<\u200c<x>> [\u200cfn\u200c:1] [\u200ccite\u200c:@a]")
+             (org "https://x/[[elisp:y]] doi:10.1/a zotero://x" "https://x/%5B%5Belisp:y%5D%5D doi:10.1/a zotero://x")
+             ;; Un título corriente queda como estaba
+             (org "Being: A [sic] Study, 12:30 (a &lt; b), C# 5% a@b.org" "Being: A [sic] Study, 12:30 (a < b), C# 5% a@b.org")
+             (org "De &lt;officiis&gt;" "De <officiis>")))
+    (should (equal (zotero-cite--from-html (cadr case) (car case)) (caddr case)))))
+
+(ert-deftest zc-escape-org-parses-as-text ()
+  "Org itself sees nothing but text and entities in a hostile title."
+  (require 'org-element)
+  (dolist (title '("[[elisp:(f)][T]]" "src_elisp{(f)}" "call_f()" "@@html:x@@" "\\input{x}"
+                   "&lt;&lt;x>>" "&lt;elisp:(f)>" "elisp:(f)" "{{{m}}}" "[cite:@a]" "[fn:1]"
+                   "&lt;2026-01-01>" "#+include: x" "#+call: f()" "%%(f)" "\\begin{x}"))
+    (with-temp-buffer
+      (org-mode)
+      (insert (zotero-cite--from-html title 'org))
+      (should-not (org-element-map (org-element-parse-buffer)
+                      '(link inline-src-block inline-babel-call export-snippet latex-fragment
+                             target timestamp macro citation footnote-reference keyword
+                             babel-call diary-sexp latex-environment)
+                    #'identity)))))
+
+(ert-deftest zc-hostile-key ()
+  "A key that would end the citation is refused, and the text stays."
+  (dolist (syntax '(latex org markdown))
+    (zc-test-in syntax "text "
+      (goto-char (point-max))
+      (should-error (zotero-cite--add '((:key "x}\\input{y}] src_a{b} [@z"))) :type 'user-error)
+      (should (equal (buffer-string) "text "))
+      (dolist (key '("Kant:1992" "nash_giles-1960" "Müller2001" "a.b+c/d"))
+        (should (equal (zotero-cite--check-key key syntax) key))))))
+
 (ert-deftest zc-insert-reference ()
   (zc-test-with-zotero
     (zc-test-in 'org "|"

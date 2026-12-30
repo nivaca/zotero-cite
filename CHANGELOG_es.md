@@ -15,6 +15,12 @@ Los cambios notables de zotero-cite. Las versiones están en
 - Los documentos con miles de citas en una línea, o de corchetes sin cerrar, ya
   no detienen a Emacs segundos o minutos al guardar. Una nota de más de 2000
   caracteres no se lee como parte de la cita.
+- El texto que viene de una biblioteca se escapa mejor, porque en un grupo puede
+  escribirlo cualquier miembro. En LaTeX y Markdown una dirección web ya no
+  puede cerrarse antes de tiempo; en Markdown se escapan `<`, `$` y `@`; en Org,
+  lo que sería un enlace, código o una macro se corta con un carácter
+  invisible.
+- Se rechaza una clave con caracteres que cerrarían la cita.
 
 ## 0.2.4 — 2026-12-30
 

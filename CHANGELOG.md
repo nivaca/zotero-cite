@@ -14,6 +14,11 @@ All notable changes to zotero-cite. The releases are on
 - Documents with thousands of citations in a line, or of brackets that are
   not closed, no longer stop Emacs for seconds or minutes on saving. A note of
   more than 2000 characters is not read as part of a citation.
+- The text that comes from a library is escaped better, since in a group any
+  member can write it. In LaTeX and Markdown a web address cannot end early; in
+  Markdown `<`, `$` and `@` are escaped; in Org, what would be a link, code or a
+  macro is cut with an invisible character.
+- A citation key with characters that would end the citation is refused.
 
 ## 0.2.4 — 2026-12-30
 

@@ -904,7 +904,7 @@ Several citations in a line do not look at its start again."
          (one (lambda (cite)
                 (concat (zotero-cite--latex-args (plist-get cite :before)
                                                  (plist-get cite :after))
-                        "{" (plist-get cite :key) "}"))))
+                        "{" (zotero-cite--check-key (plist-get cite :key) 'latex) "}"))))
     (cond
      ;; Notas solo en los extremos: una sola orden con todas las claves
      ((and (not common)
@@ -913,7 +913,9 @@ Several citations in a line do not look at its start again."
       (concat "\\" command
               (zotero-cite--latex-args (plist-get (car cites) :before)
                                        (plist-get (car (last cites)) :after))
-              "{" (mapconcat (lambda (cite) (plist-get cite :key)) cites ",") "}"))
+              "{" (mapconcat (lambda (cite)
+                                     (zotero-cite--check-key (plist-get cite :key) 'latex))
+                                   cites ",") "}"))
      ((member bare zotero-cite--latex-plurals)
       (concat "\\" bare "s"
               (and common (format "(%s)(%s)"
@@ -939,8 +941,19 @@ Several citations in a line do not look at its start again."
   (concat "\\(-?\\)@\\(?:{\\([^{}\n]+\\)}\\|\\(" zotero-cite--markdown-plain-key "\\)\\)")
   "Regexp of a key in Markdown: the hyphen, and the key in group 2 or 3.")
 
+(defun zotero-cite--check-key (key syntax)
+  "Return KEY, or signal an error if it would not be only a key in SYNTAX.
+The keys of a group library can be written by any of its members."
+  (if (pcase syntax
+        ('latex (string-match-p "[]{}\\%,[:cntrl:][]\\|\\^\\^" key))
+        ('org (not (string-match-p (concat "\\`" (substring zotero-cite--org-key 1) "\\'") key)))
+        ('markdown (string-match-p "[]{}<>`\\[:cntrl:][]" key)))
+      (user-error "The key “%s” has characters that cannot go in a citation here" key)
+    key))
+
 (defun zotero-cite--markdown-braced (key)
   "Return KEY as Markdown writes it: between braces if Pandoc needs them."
+  (zotero-cite--check-key key 'markdown)
   (if (string-match-p (concat "\\`" zotero-cite--markdown-plain-key "\\'") key)
       key
     (concat "{" key "}")))
@@ -1016,7 +1029,8 @@ key at the start and at the end, that Org allows."
                    (after (zotero-cite--label-pages
                            (zotero-cite--check-text (plist-get cite :after)))))
               (concat before (and before " ") (plist-get cite :mark) "@"
-                      (if org key (zotero-cite--markdown-braced key))
+                      (if org (zotero-cite--check-key key 'org)
+                        (zotero-cite--markdown-braced key))
                       (and after (if org " " ", ")) after))))
          (works (mapconcat one (zotero-cite--citation-cites citation) "; ")))
     (if (not org)
@@ -1396,7 +1410,7 @@ If there is only one, ask for its pages, as `zotero-cite-insert' does."
       ('key (pcase syntax
               ('xml (zotero-cite--xml-escape key))
               ('markdown (zotero-cite--markdown-braced key))
-              (_ key)))
+              (_ (zotero-cite--check-key key syntax))))
       ('pages (pcase syntax
                 ((guard (not after)) "")
                 ;; Without the brackets: they are the template's
@@ -1561,6 +1575,7 @@ What is typed is searched as in `zotero-cite-insert': the key, but
 also the author, the year or a word of the title."
   (when-let* ((start (zotero-cite--key-start)))
     (let* ((end (save-excursion (skip-chars-forward "^]{},;\\\\ \t\n") (point)))
+           (syntax (zotero-cite--syntax))
            (cache (make-hash-table :test #'equal))
            (works (make-hash-table :test #'equal))
            (lookup
@@ -1575,7 +1590,12 @@ also the author, the year or a word of the title."
                                     (let ((key (zotero-cite--key item)))
                                       (unless (gethash key works) (puthash key item works))
                                       key))
-                                  (zotero-cite--search text cache))))
+                                  ;; (una clave que no cabe en una cita no se ofrece)
+                                  (seq-filter
+                                   (lambda (item)
+                                     (ignore-error user-error
+                                       (zotero-cite--check-key (zotero-cite--key item) syntax)))
+                                   (zotero-cite--search text cache)))))
                      ((user-error zotero-cite-rpc-error) nil))))))
       ;; Without works, the other completions of the buffer have their turn.
       ;; (`:exclusive no' no sirve: Emacs descarta entonces lo que no empieza
@@ -1616,30 +1636,79 @@ also the author, the year or a word of the title."
                   entity))))
    text t t))
 
+(defun zotero-cite--escape-address (word syntax)
+  "Return WORD, which starts with a web address, written in SYNTAX.
+What could end the address and start something else is encoded, as
+browsers do: the address is still the same."
+  (let* ((address (substring word 0 (let ((end (length word)))
+                                     ;; Los signos del final son de la frase
+                                     (while (memq (aref word (1- end)) '(?. ?, ?\; ?\)))
+                                       (cl-decf end))
+                                     end)))
+         (rest (substring word (length address)))
+         (safe (replace-regexp-in-string
+                "[][{}<>\\\"`^|[:cntrl:]]\\|@@"
+                (lambda (text) (mapconcat (lambda (char) (format "%%%02X" char)) text ""))
+                address t t)))
+    (if (eq syntax 'latex) (format "\\url{%s}%s" safe rest)
+      (concat safe rest))))
+
+(defconst zotero-cite--org-active
+  (concat "\\(\\[\\)\\(?:\\[\\|cite\\|fn:\\)"   ; enlaces, citas y notas
+          "\\|\\(<\\)\\(?:[<0-9%]\\|[a-z][-+.a-z0-9]*:\\)"  ; <<destinos>>, fechas, <enlaces>
+          "\\|\\({\\){\\|\\(@\\)@\\|\\(#\\)\\+\\|\\(%\\)%("
+          "\\|\\(src\\|call\\)_"               ; código que Org evalúa
+          "\\|\\([a-z+]\\):[^ \t\n]"             ; elisp:..., shell:...
+          "\\|\\(\\\\\\)")                         ; órdenes de LaTeX
+  "Regexp of what is more than text for Org; a group says where to cut it.")
+
+(defun zotero-cite--escape-org (text)
+  "Return TEXT, plain, with nothing that Org would take for its syntax.
+Org has no escape character, so an invisible one cuts it.  It is not
+the zero width space of its manual, that pdfLaTeX refuses, but the
+zero width non-joiner."
+  (let ((case-fold-search t) (pos 0) (out nil))
+    (while (string-match zotero-cite--org-active text pos)
+      (let ((end (seq-some #'match-end (number-sequence 1 9)))
+            (scheme (match-beginning 8)))
+        (push (substring text pos end) out)
+        ;; Estos enlaces no hacen más que abrir una página o la obra
+        (unless (and scheme (string-match-p "\\(?:https?\\|doi\\|mailto\\|zotero\\)\\'"
+                                            (substring text (max 0 (- end 8)) end)))
+          (push "\u200c" out))
+        (setq pos end)))
+    (push (substring text pos) out)
+    (string-join (nreverse out))))
+
 (defun zotero-cite--escape-text (text syntax)
   "Return TEXT, plain, with what SYNTAX reserves escaped."
-  (pcase syntax
-    ('xml (zotero-cite--xml-escape text))
-    ((or 'latex 'markdown)
-     ;; Las direcciones van aparte: ahí un “_” es solo un “_”
-     (mapconcat
-      (lambda (word)
-        (cond
-         ((string-match "\\`\\(https?://.*?\\)\\([.,;)]*\\)\\'" word)
-          (if (eq syntax 'latex)
-              (format "\\url{%s}%s" (match-string 1 word) (match-string 2 word))
-            word))
-         ((eq syntax 'markdown) (replace-regexp-in-string "[][*_`\\]" "\\\\\\&" word))
-         (t (replace-regexp-in-string
-             "[][\\{}$&#%_^~]"
-             (lambda (char)
-               (pcase char
-                 ("\\" "\\textbackslash{}") ("^" "\\textasciicircum{}")
-                 ("~" "\\textasciitilde{}") ((or "[" "]") char)
-                 (_ (concat "\\" char))))
-             word t t))))
-      (split-string text " ") " "))
-    (_ text)))
+  (if (eq syntax 'xml)
+      (zotero-cite--xml-escape text)
+    ;; Las direcciones van aparte: ahí un “_” es solo un “_”
+    (let ((run nil) (out nil)
+          (escape
+           (pcase syntax
+             ('org #'zotero-cite--escape-org)
+             ('markdown
+              (lambda (text) (replace-regexp-in-string "[][*_`<$@\\]" "\\\\\\&" text)))
+             (_ (lambda (text)
+                  (replace-regexp-in-string
+                   "[][\\{}$&#%_^~]"
+                   (lambda (char)
+                     (pcase char
+                       ("\\" "\\textbackslash{}") ("^" "\\textasciicircum{}")
+                       ("~" "\\textasciitilde{}") ((or "[" "]") char)
+                       (_ (concat "\\" char))))
+                   text t t))))))
+      (dolist (word (split-string text " "))
+        (if (not (string-match-p "\\`https?://." word))
+            (push word run)
+          (when run
+            (push (funcall escape (string-join (nreverse run) " ")) out)
+            (setq run nil))
+          (push (zotero-cite--escape-address word syntax) out)))
+      (when run (push (funcall escape (string-join (nreverse run) " ")) out))
+      (string-join (nreverse out) " "))))
 
 (defconst zotero-cite--markup
   '((latex (italic "\\emph{" . "}") (bold "\\textbf{" . "}") (caps "\\textsc{" . "}")
@@ -1670,23 +1739,33 @@ also the author, the year or a word of the title."
               "<div class=\"csl-left-margin\"[^>]*>\\(?:.\\|\n\\)*?</div>" "" html))
   (let ((pos 0) (closing nil) (out nil)
         (markup (alist-get syntax zotero-cite--markup))
+        (run nil)
         (text (lambda (raw)
                 (zotero-cite--escape-text
-                 (replace-regexp-in-string "[ \t\n]+" " " (zotero-cite--unescape-html raw))
-                 syntax))))
+                 (replace-regexp-in-string "[ \t\n]+" " " raw)
+                 syntax)))
+        (mark nil))
+    ;; Una etiqueta que no se escribe no parte el texto: “[<span></span>[” es
+    ;; “[[”, y así se escapa
+    (setq mark (lambda (string)
+                 (unless (equal string "")
+                   (push (funcall text (string-join (nreverse run))) out)
+                   (push string out)
+                   (setq run nil))))
     (while (string-match "<\\(/?\\)\\([a-zA-Z0-9]+\\)\\([^<>]*\\)>" html pos)
       (let* ((beg (match-beginning 0)) (end (match-end 0))
              (close (equal (match-string 1 html) "/"))
              (pair (alist-get (zotero-cite--html-format (downcase (match-string 2 html))
                                                         (match-string 3 html))
                               markup)))
-        (push (funcall text (substring html pos beg)) out)
+        (push (zotero-cite--unescape-html (substring html pos beg)) run)
         ;; Cada etiqueta que abre apila cómo se cierra, aunque sea con nada
-        (if close (push (or (pop closing) "") out)
-          (push (or (car pair) "") out)
+        (if close (funcall mark (or (pop closing) ""))
+          (funcall mark (or (car pair) ""))
           (push (or (cdr pair) "") closing))
         (setq pos end)))
-    (push (funcall text (substring html pos)) out)
+    (push (zotero-cite--unescape-html (substring html pos)) run)
+    (push (funcall text (string-join (nreverse run))) out)
     (zotero-cite--squeeze (string-join (nreverse out)))))
 
 (defun zotero-cite--reference (item syntax &optional style)
