@@ -1,5 +1,7 @@
 # zotero-cite
 
+*(Español: [README_es.md](README_es.md))*
+
 Searches your Zotero libraries from Emacs, as you type, and inserts the
 citation in the syntax of the document: LaTeX (biblatex or natbib), Org,
 Markdown (Pandoc) or XML (TEI). It also inserts formatted references, keeps

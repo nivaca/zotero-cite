@@ -3,6 +3,10 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Unreleased
+
+- The README in Spanish, `README_es.md`, with the same pictures.
+
 ## 0.2.2 — 2026-12-30
 
 - Pictures in the README: the search, the pages, the completion of the keys

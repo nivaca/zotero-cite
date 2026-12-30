@@ -3,6 +3,10 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Sin publicar
+
+- El README en español, `README_es.md`, con las mismas capturas.
+
 ## 0.2.2 — 2026-12-30
 
 - Capturas en el README: la búsqueda, las páginas, las claves que se
