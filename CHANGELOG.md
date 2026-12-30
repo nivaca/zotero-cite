@@ -3,6 +3,15 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## 0.2.6 — 2026-12-30
+
+- A user manual, `docs/MANUAL_en.pdf`, with every command, option and error
+  message, and an index.
+- A cheatsheet of two pages, `docs/cheatsheet/zotero-cite-cheatsheet.pdf`.
+- Both are also in Spanish (`docs/MANUAL_es.pdf`,
+  `docs/cheatsheet/zotero-cite-cheatsheet_es.pdf`), and the four are attached
+  to the release. The package itself works as before.
+
 ## 0.2.5 — 2026-12-30
 
 - A document can no longer make Emacs connect to another computer: a `.bib`

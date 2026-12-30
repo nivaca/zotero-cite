@@ -3,6 +3,16 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## 0.2.6 — 2026-12-30
+
+- Manual del usuario, `docs/MANUAL_es.pdf`, con todos los comandos, las
+  opciones y los mensajes de error, y un índice alfabético.
+- Hoja de referencia de dos páginas,
+  `docs/cheatsheet/zotero-cite-cheatsheet_es.pdf`.
+- Los dos están también en inglés (`docs/MANUAL_en.pdf`,
+  `docs/cheatsheet/zotero-cite-cheatsheet.pdf`), y los cuatro acompañan a la
+  versión publicada. El paquete funciona igual que antes.
+
 ## 0.2.5 — 2026-12-30
 
 - Un documento ya no puede hacer que Emacs se conecte a otro computador: el
