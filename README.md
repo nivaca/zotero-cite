@@ -57,6 +57,7 @@ The keys are those of `zotero-cite-map`, after the prefix you chose.
 | `e` | `zotero-cite-edit` | Change the pages, or the text before, of the citation at point |
 | `k` | `zotero-cite-remove` | Take the work at point out of its citation |
 | `p` | `zotero-cite-pick` | Cite with Zotero's own citation window |
+| `s` | `zotero-cite-insert-selected` | Cite what is selected in Zotero's window |
 | `r` | `zotero-cite-insert-reference` | Insert the formatted reference of a work |
 | `l` | `zotero-cite-insert-bibliography` | Insert the references of all the works cited |
 | `b` | `zotero-cite-update-bib` | Bring the works cited into the `.bib` file |
@@ -96,6 +97,14 @@ natbib, or `\cite` if it has a `\bibliography`; `zotero-cite-latex-command`
 sets another. In XML the citation follows a template,
 `zotero-cite-xml-template`, whose fields are explained in its documentation
 (`C-h v`). A citation in XML is edited by hand, in the text itself.
+
+### Completing the keys
+
+With `zotero-cite-mode` on, `completion-at-point` (`C-M-i`, or as you type
+with Corfu) completes the key inside a citation: after `\autocite{`, `[cite:@`
+or `@`. What you type is searched as above, so `\autocite{aquinas` also
+offers the works with that word in the title. With Zotero closed it offers
+nothing, and the other completions of the buffer go on.
 
 ### The `.bib` file
 

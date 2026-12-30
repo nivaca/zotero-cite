@@ -22,6 +22,12 @@ nada.  De él vienen tres ideas: pedir a la API de Zotero los adjuntos de una
 obra (aquí, a la local), dejar elegir el programa que los abre y quitar de
 los títulos las etiquetas HTML.
 
+[zotxt-emacs](https://github.com/egh/zotxt-emacs), de Erik Hetzner,
+GPL-3.0-or-later, cita desde Zotero en Markdown y lo enlaza desde Org.
+También se leyó su código, sin copiar nada.  De él vienen otras tres ideas:
+completar las claves en el texto, citar las obras seleccionadas en Zotero y
+preguntar qué archivo abrir cuando una obra tiene varios.
+
 Lo que se usa para probarlo
 ---------------------------
 

@@ -459,6 +459,58 @@ FULL is the prefix argument.  Return the buffer's text."
       (accept-process-output nil 0.3)
       (should (equal (buffer-string) "a")))))
 
+(ert-deftest zc-insert-selected ()
+  (zc-test-with-zotero
+    (let ((zc-test--picked "[{\"citationKey\":\"A\"}]"))
+      (zc-test-in 'org "|"
+        (zc-test-answering '("12") (zotero-cite-insert-selected))
+        (should (equal (buffer-string) "[cite:@A p. 12]"))))
+    (let ((zc-test--picked "[{\"citationKey\":\"A\"},{\"citationKey\":\"B\"}]"))
+      (zc-test-in 'latex "|"
+        (zotero-cite-insert-selected)
+        (should (equal (buffer-string) "\\autocite{A,B}"))))
+    (let ((zc-test--picked ""))
+      (zc-test-in 'latex "|"
+        (should-error (zotero-cite-insert-selected) :type 'user-error)))))
+
+;;;; Completar claves en el texto
+
+(ert-deftest zc-key-start ()
+  "Where a key is completed, and where it is not."
+  (dolist (case '((latex "\\autocite{na|" "na") (latex "\\autocite[see][3]{A,na|" "na")
+                  (latex "\\autocites[3]{A}[4]{na|" "na") (latex "\\cite{A, na|}" "na")
+                  (latex "\\emph{na|" nil) (latex "na|" nil) (latex "\\cite{A} na|" nil)
+                  (org "[cite:@na|" "na") (org "[cite/t:see @A p. 3; @na|]" "na")
+                  (org "[cite:@A] @na|" nil) (org "a@na|" nil)
+                  (markdown "see @na|" "na") (markdown "[-@na|" "na") (markdown "@{:na|" ":na")
+                  (markdown "me@na|" nil) (markdown "na|" nil) (xml "<p>@na|" nil)))
+    (zc-test-in (car case) (nth 1 case)
+      (let ((start (zotero-cite--key-start)))
+        (should (equal (and start (buffer-substring start (point))) (nth 2 case)))))))
+
+(ert-deftest zc-complete ()
+  (zc-test-with-zotero
+    ;; Nothing found: the other completions follow
+    (zc-test-in 'latex "\\cite{zzz|}" (should-not (zotero-cite-complete-at-point)))
+    (zc-test-in 'latex "\\cite{nash|}"
+      (pcase-let ((`(,start ,end ,table . ,_) (zotero-cite-complete-at-point)))
+        (should (equal (buffer-substring start end) "nash"))
+        ;; Se busca por el título, y sale la clave
+        (should (equal (zc-test--lines "being" table) '("Nash1950")))
+        (should (equal (zc-test--lines "nash" table) '("Nash1950" "Nash1960")))
+        (should-not (zc-test--lines "n" table))))
+    (zc-test-in 'org "[cite:@being|]"
+      (zotero-cite-mode)
+      (completion-at-point)
+      (should (equal (buffer-string) "[cite:@Nash1950]"))
+      (should (gethash "Nash1950" zotero-cite--chosen)))))
+
+(ert-deftest zc-complete-without-zotero ()
+  "With Zotero closed, typing goes on without errors."
+  (let ((zotero-cite-port 1))
+    (zc-test-in 'latex "\\cite{nash|}"
+      (should-not (zotero-cite-complete-at-point)))))
+
 ;;;; Referencias
 
 (ert-deftest zc-html ()
@@ -658,6 +710,19 @@ FULL is the prefix argument.  Return the buffer's text."
           (should (member "/api/groups/5/items/NASH1960/children" zc-test--calls))
           (let ((zotero-cite-open-in 'emacs)) (zotero-cite-open))
           (should (equal opened "/x/García - a.pdf")))))))
+
+(ert-deftest zc-choose-file ()
+  (let ((asked 0))
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (_prompt lines &rest _) (cl-incf asked) (cadr lines))))
+      (should-not (zotero-cite--choose-file nil))
+      (should (equal (zotero-cite--choose-file '(("/x/p.html" . "1") ("/x/a.pdf" . "2")))
+                     '("/x/a.pdf" . "2")))
+      (should (equal asked 0))
+      ;; Con el mismo nombre se distinguen por la ruta
+      (should (equal (zotero-cite--choose-file '(("/x/a.pdf" . "1") ("/y/a.pdf" . "2")))
+                     '("/y/a.pdf" . "2")))
+      (should (equal asked 1)))))
 
 (ert-deftest zc-file-path ()
   (should (equal (zotero-cite--file-path "file:///home/a%20b.pdf") "/home/a b.pdf"))

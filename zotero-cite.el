@@ -1189,6 +1189,101 @@ Emacs can be used meanwhile: the citation goes where point is now."
        (set-marker marker nil)))
     (message "Choose the works in Zotero's window")))
 
+;;;###autoload
+(defun zotero-cite-insert-selected ()
+  "Cite at point the works that are selected in Zotero's window.
+If there is only one, ask for its pages, as `zotero-cite-insert' does."
+  (interactive "*")
+  (let* ((body (zotero-cite--fetch "/better-bibtex/cayw?selected=1&format=json"))
+         (cites (and (string-match-p "\\S-" body)
+                     (mapcar #'zotero-cite--from-picker (zotero-cite--json body)))))
+    (unless cites (user-error "Nothing is selected in Zotero"))
+    (when (null (cdr cites))
+      (setq cites (list (zotero-cite--read-cite
+                         `((citekey . ,(plist-get (car cites) :key))) nil))))
+    (zotero-cite--add cites)))
+
+;;;; Completing keys in the text
+
+(defun zotero-cite--key-start ()
+  "Return where the key being typed at point starts, or nil.
+Only inside a citation: \\cite{...}, [cite:@...] or @..."
+  (save-excursion
+    (pcase (zotero-cite--syntax)
+      ('latex
+       (skip-chars-backward "^{},\\\\ \t\n")
+       (let ((start (point)))
+         ;; Hasta la llave que abre, pasando por las claves anteriores
+         (skip-chars-backward "^{}\\\\")
+         (and (eq (char-before) ?{)
+              (progn
+                (backward-char)
+                (looking-back (concat "\\\\[A-Za-z]*[Cc]ite[A-Za-z]*\\*?"
+                                      "\\(?:([^)\n]*)\\|\\[[^]\n]*\\]\\|{[^}\n]*}\\)*")
+                              (pos-bol)))
+              start)))
+      ('org
+       (skip-chars-backward "^@ \t\n;[]")
+       (and (eq (char-before) ?@)
+            (let ((start (point)))
+              (and (re-search-backward "\\[cite\\(?:/[^]:\n]*\\)?:\\|\\]" nil t)
+                   (looking-at-p "\\[")
+                   start))))
+      ('markdown
+       (skip-chars-backward "^@{ \t\n;[]")
+       (let ((start (point)))
+         (when (eq (char-before) ?{) (backward-char))
+         ;; Not the “@” of an email address
+         (and (eq (char-before) ?@)
+              (not (string-match-p "[[:alnum:]_.]"
+                                   (string (or (char-before (1- (point))) ?\s))))
+              start))))))
+
+(defun zotero-cite-complete-at-point ()
+  "Complete the citation key at point, for `completion-at-point-functions'.
+What is typed is searched as in `zotero-cite-insert': the key, but
+also the author, the year or a word of the title."
+  (when-let* ((start (zotero-cite--key-start)))
+    (let* ((end (save-excursion (skip-chars-forward "^]{},;\\\\ \t\n") (point)))
+           (cache (make-hash-table :test #'equal))
+           (works (make-hash-table :test #'equal))
+           (lookup
+            (lambda (text _point)
+              ;; Aquí no se molesta con errores: se está escribiendo, y Zotero
+              ;; puede estar cerrado
+              (and (length> text 1)
+                   (condition-case nil
+                       (let ((zotero-cite-timeout (min 2 zotero-cite-timeout)))
+                         (delete-dups
+                          (mapcar (lambda (item)
+                                    (let ((key (zotero-cite--key item)))
+                                      (unless (gethash key works) (puthash key item works))
+                                      key))
+                                  (zotero-cite--search text cache))))
+                     ((user-error zotero-cite-rpc-error) nil))))))
+      ;; Without works, the other completions of the buffer have their turn.
+      ;; (`:exclusive no' no sirve: Emacs descarta entonces lo que no empieza
+      ;; por lo escrito.  La respuesta queda en `cache' y no se pide dos veces)
+      (when (funcall lookup (buffer-substring-no-properties start (point)) 0)
+        (list
+         start end
+         (external-completion-table
+          'zotero-cite-key lookup
+          '((display-sort-function . identity) (cycle-sort-function . identity))
+          ;; A single work is completed at once
+          (lambda (text point all)
+            (if (length= all 1) (cons (car all) (length (car all))) (cons text point))))
+         :annotation-function
+         (lambda (key)
+           (when-let* ((item (gethash (substring-no-properties key) works)))
+             (concat "  " (substring-no-properties (zotero-cite--candidate item)))))
+         :exit-function
+         (lambda (key status)
+           ;; Lo elegido recuerda su biblioteca, como en `zotero-cite-insert'
+           (when-let* (((eq status 'finished))
+                       (item (gethash (substring-no-properties key) works)))
+             (zotero-cite--remember item))))))))
+
 ;;;; Commands: formatted references
 
 (defun zotero-cite--unescape-html (text)
@@ -1608,12 +1703,17 @@ Do nothing unless the package made that file and it lacks some."
 
 ;;;###autoload
 (define-minor-mode zotero-cite-mode
-  "Keep the .bib file of the document up to date when it is saved.
-See `zotero-cite-update-bib', which makes the file the first time."
+  "Help with the citations of the document.
+Its .bib file is kept up to date when it is saved (see
+`zotero-cite-update-bib', which makes the file the first time), and
+\\[completion-at-point] completes the citation keys from Zotero."
   :lighter " ZCite"
   (if zotero-cite-mode
-      (add-hook 'after-save-hook #'zotero-cite--after-save nil t)
-    (remove-hook 'after-save-hook #'zotero-cite--after-save t)))
+      (progn
+        (add-hook 'after-save-hook #'zotero-cite--after-save nil t)
+        (add-hook 'completion-at-point-functions #'zotero-cite-complete-at-point nil t))
+    (remove-hook 'after-save-hook #'zotero-cite--after-save t)
+    (remove-hook 'completion-at-point-functions #'zotero-cite-complete-at-point t)))
 
 ;;;; Commands: opening in Zotero
 
@@ -1684,6 +1784,20 @@ It knows the groups too, but it must be allowed in Zotero; signal a
                                         (if (equal library "library") "users/0" library)
                                         key)))))))
 
+(defun zotero-cite--choose-file (files)
+  "Return one of FILES, a list of (PATH . LINK), asking if there is doubt.
+The PDFs go before any other kind of file."
+  (let ((files (or (seq-filter (lambda (file) (string-suffix-p ".pdf" (car file) t)) files)
+                   files)))
+    (if (null (cdr files))
+        (car files)
+      ;; Dos adjuntos pueden llamarse igual: entonces va la ruta entera
+      (let* ((names (mapcar (lambda (file) (file-name-nondirectory (car file))) files))
+             (lines (if (length= (seq-uniq names) (length names)) names (mapcar #'car files))))
+        (nth (or (seq-position lines (completing-read "File: " lines nil t nil nil (car lines)))
+                 0)
+             files)))))
+
 (defun zotero-cite--files (item)
   "Return the files of ITEM, as (PATH . LINK), or `unknown'."
   (condition-case nil
@@ -1730,9 +1844,7 @@ to communicate with Zotero\"."
   (interactive)
   (let* ((item (zotero-cite--item-at-point))
          (files (zotero-cite--files item))
-         (file (and (consp files)
-                    (or (seq-find (lambda (file) (string-suffix-p ".pdf" (car file) t)) files)
-                        (car files)))))
+         (file (and (consp files) (zotero-cite--choose-file files))))
     (cond ((and file (eq zotero-cite-open-in 'emacs))
            (find-file-other-window (car file)))
           (file
@@ -1767,6 +1879,7 @@ to communicate with Zotero\"."
   "e" #'zotero-cite-edit
   "k" #'zotero-cite-remove
   "p" #'zotero-cite-pick
+  "s" #'zotero-cite-insert-selected
   "r" #'zotero-cite-insert-reference
   "l" #'zotero-cite-insert-bibliography
   "b" #'zotero-cite-update-bib

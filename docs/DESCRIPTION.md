@@ -103,8 +103,8 @@ gave the key under another name than I expected, so the citation was
 written without it.  Both are corrected, and a work without a key is now
 refused.
 
-7. Tips from another package
-----------------------------
+7. Tips from two packages
+-------------------------
 
 Before the first release I read emacs-zotero, by Folkert van der Beek, a
 browser and editor of Zotero libraries for Emacs.  It does not cite, but
@@ -114,10 +114,16 @@ files of the groups are too, if Zotero allows other programs to ask.  It
 lets one choose where the files open, and now a PDF can open in Emacs.  And
 it takes the HTML tags out of the titles, which I had left in.
 
+Then I read zotxt-emacs, by Erik Hetzner, which cites in Markdown and Org.
+From it come the completion of the keys in the text, the command that cites
+what is selected in Zotero, and the question about which file to open when a
+work has several.  In zotxt the completion looks only at the keys; here it
+uses the same search as the rest, so a word of the title is enough.
+
 Testing
 -------
 
-There are 45 tests.  They talk to a false Zotero, a small server inside the
+There are 50 tests.  They talk to a false Zotero, a small server inside the
 same Emacs, that repeats the behaviour of the real one, with its searches
 that fail with two words.  They check the search and the order of its
 results, the round trip of the citations in LaTeX, Org and Markdown, the
@@ -131,5 +137,5 @@ I also used the package in a terminal with Vertico and my own library, and
 passed its results to the programs that read them: Biber and LaTeX, Org's
 parser, Pandoc's citeproc, and jing with the schema of the TEI.
 
-The package is one file of some 1700 lines, `zotero-cite.el`; the tests have
-some 640.
+The package is one file of some 1900 lines, `zotero-cite.el`; the tests have
+some 760.

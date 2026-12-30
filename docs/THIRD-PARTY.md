@@ -22,6 +22,12 @@ Three ideas come from it: to ask Zotero's API for the attachments of a work
 (here, the local one), to let one choose the program that opens them, and to
 take the HTML tags out of the titles.
 
+[zotxt-emacs](https://github.com/egh/zotxt-emacs), by Erik Hetzner,
+GPL-3.0-or-later, cites from Zotero in Markdown and links to it from Org.
+Its source was read too, and no code was copied.  Three more ideas come from
+it: to complete the citation keys in the text, to cite the works selected in
+Zotero, and to ask which file to open when a work has several.
+
 What is used to test it
 -----------------------
 
