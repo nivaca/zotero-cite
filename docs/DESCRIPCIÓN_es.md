@@ -1,4 +1,4 @@
-# zotero-cite 0.2.0: descripción
+# zotero-cite 0.2.1: descripción
 
 ## Análisis
 
