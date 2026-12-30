@@ -6,7 +6,7 @@ the minibuffer and inserts the citation in the syntax of the document:
 LaTeX, Org, Markdown or TEI XML.  Nicolas Vaughan made it in December 2026,
 to have in Emacs what Zotero's add-in gives in LibreOffice: to look for a
 work and cite it without leaving the text.  Here I explain how it was made,
-in ten stages.
+in eleven stages.
 
 zotero-cite is free software, under the GNU General Public License, version
 3 or later, like Emacs itself.  It talks to Zotero (AGPL, version 3) through
@@ -171,10 +171,34 @@ The package never changed anything in the library, but only because I had
 written no call that did.  Now it has a list of the six methods of Better
 BibTeX that it may use, all of them for reading, and refuses the others.
 
+11. Documents and libraries of others
+-------------------------------------
+
+Until here I had thought of my own documents and my own library.  But a
+document can come from another person, and in a group library any member can
+write a title or a key.  I reviewed the code with this in mind.
+
+A document could name a `.bib` file in another computer, and Emacs connected
+to it on saving.  Now such a file is refused, and so is anything that is not
+a regular file.  Some documents with thousands of brackets without their pair
+took minutes, because each one was looked for until the end of the text; the
+searches stop now at the next citation, or after 2000 characters.
+
+The text of a work was escaped in LaTeX, but not inside a web address, and in
+Org not at all.  Org has no escape character.  Its manual advises the zero
+width space, which pdfLaTeX does not accept, so I put a zero width non-joiner
+where a link, code or a macro would start.  My first attempt put it after the
+colon of `elisp:`, and Org still made the link; a test that asks Org's own
+parser showed it, and now it goes before.
+
+I compared the old version with the new one in some 1700 titles and
+references of my library: six results changed, by an invisible character or
+an encoded sign, and none of the 1388 keys was refused.
+
 Testing
 -------
 
-There are 62 tests.  They talk to a false Zotero, a small server inside the
+There are 71 tests.  They talk to a false Zotero, a small server inside the
 same Emacs, that repeats the behaviour of the real one, with its searches
 that fail with two words.  They check the search and the order of its
 results, the round trip of the citations in LaTeX, Org and Markdown, the
@@ -188,5 +212,5 @@ I also used the package in a terminal with Vertico and my own library, and
 passed its results to the programs that read them: Biber and LaTeX, Org's
 parser, Pandoc's citeproc, and jing with the schema of the TEI.
 
-The package is one file of some 2200 lines, `zotero-cite.el`; the tests have
-some 900.
+The package is one file of some 2300 lines, `zotero-cite.el`; the tests have
+some 1100.
