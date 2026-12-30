@@ -6,7 +6,7 @@ the minibuffer and inserts the citation in the syntax of the document:
 LaTeX, Org, Markdown or TEI XML.  Nicolas Vaughan made it in December 2026,
 to have in Emacs what Zotero's add-in gives in LibreOffice: to look for a
 work and cite it without leaving the text.  Here I explain how it was made,
-in eleven stages.
+in twelve stages.
 
 zotero-cite is free software, under the GNU General Public License, version
 3 or later, like Emacs itself.  It talks to Zotero (AGPL, version 3) through
@@ -195,15 +195,31 @@ I compared the old version with the new one in some 1700 titles and
 references of my library: six results changed, by an invisible character or
 an encoded sign, and none of the 1388 keys was refused.
 
+12. A manual and a cheatsheet
+-----------------------------
+
+The README had become long, and still it did not have everything.  I wrote a
+user manual of some twenty pages, in English and in Spanish, with the LaTeX
+template of the manual of py-oxytempel, another program of mine: an example to
+follow from the empty file to the bibliography, each command, each option, the
+error messages with what to do about them, and an index.  The cheatsheet has
+two pages, one to cite and one for the rest.
+
+Before writing it I ran the examples against the false Zotero of the tests, so
+that the citations in the manual are those that the package writes.  And to
+keep them so, four new tests read the LaTeX files: they fail if an option or a
+key is missing there, if a name does not exist, or if the version is another.
+
 Testing
 -------
 
-There are 71 tests.  They talk to a false Zotero, a small server inside the
+There are 75 tests.  They talk to a false Zotero, a small server inside the
 same Emacs, that repeats the behaviour of the real one, with its searches
 that fail with two words.  They check the search and the order of its
 results, the round trip of the citations in LaTeX, Org and Markdown, the
-insertion and the changes, the template of XML, the references, and above
-all what is written in the `.bib` files and what is left alone.  One of them,
+insertion and the changes, the template of XML, the references, that the
+manuals and the cheatsheets name every option and key, and above all what is
+written in the `.bib` files and what is left alone.  One of them,
 which runs only when asked, reads from the real Zotero.
 `tools/test.py` runs each test in an Emacs of its own, many at once, in a few
 seconds.
@@ -213,4 +229,4 @@ passed its results to the programs that read them: Biber and LaTeX, Org's
 parser, Pandoc's citeproc, and jing with the schema of the TEI.
 
 The package is one file of some 2300 lines, `zotero-cite.el`; the tests have
-some 1100.
+some 1100; the manuals, some 1100 lines of LaTeX each.
