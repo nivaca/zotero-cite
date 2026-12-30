@@ -42,9 +42,13 @@ Zotero 11 admite intervalos, fechas aproximadas y años anteriores a Cristo. El 
 
 Zotero da la referencia en HTML, en cualquier estilo CSL instalado, y el paquete convierte cursivas, versalitas y superíndices a la sintaxis del documento. En TEI hace el `<listBibl>` completo. Una clave que no sirve de `xml:id`, como `Kant:1992`, se escribe `Kant_1992`.
 
+### Los adjuntos
+
+Better BibTeX solo informa de los adjuntos de la biblioteca propia. Los de los grupos se piden a la API local de Zotero, que debe estar permitida en sus ajustes; si no lo está, se muestra la obra en Zotero. El PDF se abre en Zotero o en Emacs (`zotero-cite-open-in`). La idea de usar esa API, la de elegir el programa y la de quitar las etiquetas HTML de los títulos vienen de emacs-zotero, de Folkert van der Beek.
+
 ## Validación
 
-Hay 42 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
+Hay 45 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
 
 El paquete se usó también en una terminal, con Vertico y una biblioteca real, y sus resultados se pasaron a los programas que los leen: Biber y LaTeX, el analizador de Org, el citeproc de Pandoc y jing con el esquema de la TEI. Compila sin advertencias, y package-lint no encuentra problemas.
 

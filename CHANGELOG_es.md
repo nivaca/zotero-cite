@@ -11,4 +11,5 @@ Los cambios notables de zotero-cite. Las versiones están en
   referencias con formato (`-insert-reference`, `-insert-bibliography`); el
   archivo `.bib` del documento (`-update-bib`, y `zotero-cite-mode` al
   guardar); y las obras abiertas en Zotero (`-open`, `-show`). Probado con Zotero 10 y
-  11, con los intervalos, las fechas aproximadas y los años a. C. de este.
+  11, con los intervalos, las fechas aproximadas y los años a. C. de este. Los PDF se abren
+  en Zotero o en Emacs (`zotero-cite-open-in`).

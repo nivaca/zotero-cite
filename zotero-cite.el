@@ -49,6 +49,7 @@
 (require 'external-completion)
 (require 'seq)
 (require 'subr-x)
+(require 'url-util)
 
 (defvar TeX-master)
 
@@ -155,6 +156,10 @@ Only a file made by `zotero-cite-update-bib' is ever changed."
 nil means \"zotero\" if it is in the path, or else whatever the
 system uses to open links."
   :type '(choice (const :tag "Automatic" nil) file))
+
+(defcustom zotero-cite-open-in 'zotero
+  "Where `zotero-cite-open' opens the files of a work."
+  :type '(choice (const :tag "Zotero" zotero) (const :tag "Emacs" emacs)))
 
 (defface zotero-cite-author '((t :inherit font-lock-function-name-face))
   "Face of the authors and the year in the list of works.")
@@ -310,6 +315,12 @@ Lists of strings go as vectors, and objects as alists."
   (let ((value (alist-get field item)))
     (if value (format "%s" value) "")))
 
+(defun zotero-cite--title (item)
+  "Return the title of ITEM without the HTML tags that Zotero allows."
+  (zotero-cite--squeeze
+   (replace-regexp-in-string "</?\\(?:i\\|b\\|sub\\|sup\\|sc\\|span\\)\\(?: [^>]*\\)?>" ""
+                             (zotero-cite--field item 'title))))
+
 (defun zotero-cite--key (item)
   "Return the citation key of ITEM."
   (zotero-cite--field item 'citekey))
@@ -372,9 +383,9 @@ Christ (\"429 BC\"), or a date to be cited just as it was written."
                     (append (alist-get 'author item) (alist-get 'editor item)))
             (mapcar (lambda (name) (or (alist-get 'family name) ""))
                     (alist-get 'editor item))
-            (list (zotero-cite--year item))
+            (list (zotero-cite--year item) (zotero-cite--title item))
             (mapcar (lambda (field) (zotero-cite--field item field))
-                    '(citekey title title-short container-title
+                    '(citekey title-short container-title
                               collection-title library)))
     " ")))
 
@@ -407,7 +418,7 @@ Christ (\"429 BC\"), or a date to be cited just as it was written."
   (let ((names (mapcar #'zotero-cite--fold (zotero-cite--names item)))
         (key (zotero-cite--fold (zotero-cite--key item)))
         (year (zotero-cite--fold (zotero-cite--year item)))
-        (title (zotero-cite--fold (zotero-cite--field item 'title))))
+        (title (zotero-cite--fold (zotero-cite--title item))))
     ;; La clave exacta pesa más que nada; luego el primer autor
     (cl-loop for word in words
              sum (cond ((equal word key) 8)
@@ -483,7 +494,7 @@ The same key can exist in two libraries; this one tells them apart.")
                         'face 'zotero-cite-author)
             (if (and (equal who "") (equal year "")) "" "  ")
             (truncate-string-to-width
-             (string-clean-whitespace (zotero-cite--field item 'title)) 80 nil nil "…"))))
+             (zotero-cite--title item) 80 nil nil "…"))))
 
 (defun zotero-cite--details (item)
   "Return what is shown at the right of ITEM: key, publication, library."
@@ -906,7 +917,7 @@ key at the start and at the end, that Org allows."
                      (?i (zotero-cite--xml-id key))
                      (?a (zotero-cite--authors item))
                      (?y (zotero-cite--year item))
-                     (?t (zotero-cite--field item 'title))
+                     (?t (zotero-cite--title item))
                      (?b (plist-get cite :before))
                      (?p after)
                      (?u (zotero-cite--field item 'id))
@@ -1632,15 +1643,59 @@ See `zotero-cite-update-bib', which makes the file the first time."
           (user-error "%s is not in Zotero" key))
     (zotero-cite--read "Work: ")))
 
+(defun zotero-cite--address (item)
+  "Return (LIBRARY . KEY) of ITEM in Zotero.
+LIBRARY is \"library\" for your own, or \"groups/NUMBER\"."
+  (let ((id (zotero-cite--field item 'id)))
+    (cond ((string-match "/\\(groups/[0-9]+\\)/items/\\([A-Z0-9]+\\)\\'" id)
+           (cons (match-string 1 id) (match-string 2 id)))
+          ((string-match "/items/\\([A-Z0-9]+\\)\\'" id)
+           (cons "library" (match-string 1 id)))
+          (t (user-error "Zotero gave no address for %s" (zotero-cite--key item))))))
+
 (defun zotero-cite--item-url (item)
   "Return the zotero:// link that shows ITEM."
-  (let ((id (zotero-cite--field item 'id)))
-    (cond ((string-match "/groups/\\([0-9]+\\)/items/\\([A-Z0-9]+\\)\\'" id)
-           (format "zotero://select/groups/%s/items/%s"
-                   (match-string 1 id) (match-string 2 id)))
-          ((string-match "/items/\\([A-Z0-9]+\\)\\'" id)
-           (format "zotero://select/library/items/%s" (match-string 1 id)))
-          (t (user-error "Zotero gave no address for %s" (zotero-cite--key item))))))
+  (pcase-let ((`(,library . ,key) (zotero-cite--address item)))
+    (format "zotero://select/%s/items/%s" library key)))
+
+(defun zotero-cite--file-path (url)
+  "Return the path of URL, a file:// address."
+  (let ((path (decode-coding-string (url-unhex-string (string-remove-prefix "file://" url))
+                                    'utf-8)))
+    ;; En Windows sobra la primera barra: /C:/Users/...
+    (if (string-match-p "\\`/[A-Za-z]:/" path) (substring path 1) path)))
+
+(defun zotero-cite--api-files (item)
+  "Return the files of ITEM, as (PATH . LINK), from Zotero's local API.
+It knows the groups too, but it must be allowed in Zotero; signal a
+`user-error' if it is not."
+  (pcase-let ((`(,library . ,key) (zotero-cite--address item)))
+    (delq nil
+          (mapcar
+           (lambda (child)
+             ;; Un adjunto sin descargar no tiene “enclosure”, y las notas tampoco
+             (let ((url (alist-get 'href (alist-get 'enclosure (alist-get 'links child)))))
+               (and url (string-prefix-p "file://" url)
+                    (cons (zotero-cite--file-path url)
+                          (format "zotero://open-pdf/%s/items/%s"
+                                  library (alist-get 'key child))))))
+           (zotero-cite--json
+            (zotero-cite--fetch (format "/api/%s/items/%s/children"
+                                        (if (equal library "library") "users/0" library)
+                                        key)))))))
+
+(defun zotero-cite--files (item)
+  "Return the files of ITEM, as (PATH . LINK), or `unknown'."
+  (condition-case nil
+      (zotero-cite--api-files item)
+    (user-error
+     ;; The API is not allowed: Better BibTeX knows only the own library
+     (if (not (equal (car (zotero-cite--address item)) "library"))
+         'unknown
+       (delq nil (mapcar (lambda (file)
+                           (and (alist-get 'path file)
+                                (cons (alist-get 'path file) (alist-get 'open file))))
+                         (zotero-cite--rpc "item.attachments" (zotero-cite--key item))))))))
 
 (defun zotero-cite--open-url (url)
   "Open URL, a zotero:// link."
@@ -1665,27 +1720,30 @@ See `zotero-cite-update-bib', which makes the file the first time."
 
 ;;;###autoload
 (defun zotero-cite-open ()
-  "Open in Zotero the PDF of the work cited at point, or of one you choose.
-Better BibTeX tells the attachments of your own library only; for a
-work of a group, or without files, show the work itself instead."
+  "Open the PDF of the work cited at point, or of one that you choose.
+It opens in Zotero or in Emacs; see `zotero-cite-open-in'.  A work
+without files is shown in Zotero.
+
+For the works of a group library, Zotero must allow it: in its
+settings, under Advanced, \"Allow other applications on this computer
+to communicate with Zotero\"."
   (interactive)
   (let* ((item (zotero-cite--item-at-point))
-         (own (not (string-search "/groups/" (zotero-cite--field item 'id))))
-         (files (and own
-                     (seq-filter (lambda (file) (alist-get 'path file))
-                                 (zotero-cite--rpc "item.attachments"
-                                                   (zotero-cite--key item)))))
-         (file (or (seq-find (lambda (file)
-                               (string-suffix-p ".pdf" (alist-get 'path file) t))
-                             files)
-                   (car files))))
-    (if file
-        (progn (zotero-cite--open-url (alist-get 'open file))
-               (message "Opening %s" (file-name-nondirectory (alist-get 'path file))))
-      (zotero-cite--open-url (zotero-cite--item-url item))
-      (message (if own "%s has no files here; it is selected in Zotero"
-                 "%s is from a group; it is selected in Zotero")
-               (zotero-cite--key item)))))
+         (files (zotero-cite--files item))
+         (file (and (consp files)
+                    (or (seq-find (lambda (file) (string-suffix-p ".pdf" (car file) t)) files)
+                        (car files)))))
+    (cond ((and file (eq zotero-cite-open-in 'emacs))
+           (find-file-other-window (car file)))
+          (file
+           (zotero-cite--open-url (cdr file))
+           (message "Opening %s" (file-name-nondirectory (car file))))
+          (t
+           (zotero-cite--open-url (zotero-cite--item-url item))
+           (message (if (eq files 'unknown)
+                        "Zotero does not tell the files of groups (see C-h f zotero-cite-open); %s is selected there"
+                      "%s has no files here; it is selected in Zotero")
+                    (zotero-cite--key item))))))
 
 ;;;###autoload
 (defun zotero-cite-check ()

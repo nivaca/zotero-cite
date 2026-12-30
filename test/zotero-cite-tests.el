@@ -54,6 +54,7 @@
 
 (defvar zc-test--calls nil "Methods that were called, the last one first.")
 (defvar zc-test--picked "[]" "What the picker answers.")
+(defvar zc-test--api nil "What the local API answers, or nil if it is not allowed.")
 
 (defun zc-test--search (word)
   "Return the works for WORD as Better BibTeX does: only for one word."
@@ -131,14 +132,20 @@
                    (and (string-match "Content-Length: \\([0-9]+\\)" raw)
                         (>= (length raw)
                             (+ end 4 (string-to-number (match-string 1 raw)))))))
-      (let ((body (encode-coding-string
-                   (if (string-prefix-p "GET" raw) zc-test--picked
+      (let ((status (if (and (string-prefix-p "GET /api/" raw) (not zc-test--api)) 403 200))
+            (body (encode-coding-string
+                   (if (string-prefix-p "GET" raw)
+                       (if (string-prefix-p "GET /api/" raw)
+                           (progn (push (cadr (split-string raw " ")) zc-test--calls)
+                                  (or zc-test--api "Local API is not enabled"))
+                         zc-test--picked)
                      (decode-coding-string
                       (zc-test--answer (decode-coding-string (substring raw (+ end 4)) 'utf-8))
                       'utf-8))
                    'utf-8)))
         ;; En dos trozos, como llegan las respuestas largas
-        (process-send-string proc (format "HTTP/1.0 200 OK\r\nContent-Length: %d\r\n" (length body)))
+        (process-send-string proc (format "HTTP/1.0 %d OK\r\nContent-Length: %d\r\n"
+                                           status (length body)))
         (process-send-string proc (concat "\r\n" body))))))
 
 (defmacro zc-test-with-zotero (&rest body)
@@ -634,6 +641,34 @@ FULL is the prefix argument.  Return the buffer's text."
         (zc-test-in 'xml "<ref target=\"#Kant_|1992\">x</ref>"
           (zotero-cite-show)
           (should (string-match-p "KANT000[12]" opened)))))))
+
+(ert-deftest zc-open-local-api ()
+  "With the local API, the files of a group open too, in either program."
+  (zc-test-with-zotero
+    (let ((zc-test--api
+           (concat "[{\"key\":\"NOTE\",\"links\":{}},"
+                   "{\"key\":\"PDF1\",\"links\":{\"enclosure\":"
+                   "{\"href\":\"file:///x/Garc%C3%ADa%20-%20a.pdf\"}}}]"))
+          opened)
+      (zc-test-in 'latex "\\cite{Nas|h1960}"
+        (cl-letf (((symbol-function 'zotero-cite--open-url) (lambda (url) (setq opened url)))
+                  ((symbol-function 'find-file-other-window) (lambda (file) (setq opened file))))
+          (zotero-cite-open)
+          (should (equal opened "zotero://open-pdf/groups/5/items/PDF1"))
+          (should (member "/api/groups/5/items/NASH1960/children" zc-test--calls))
+          (let ((zotero-cite-open-in 'emacs)) (zotero-cite-open))
+          (should (equal opened "/x/García - a.pdf")))))))
+
+(ert-deftest zc-file-path ()
+  (should (equal (zotero-cite--file-path "file:///home/a%20b.pdf") "/home/a b.pdf"))
+  (should (equal (zotero-cite--file-path "file:///C:/a.pdf") "C:/a.pdf")))
+
+(ert-deftest zc-title-tags ()
+  "Zotero's own tags go, and other signs stay."
+  (should (equal (zotero-cite--title
+                  '((title . "On <i>De anima</i> <span class=\"nocase\">II</span>, a < b")))
+                 "On De anima II, a < b"))
+  (should (equal (zotero-cite--title '((title . "De <officiis>"))) "De <officiis>")))
 
 (ert-deftest zc-open-url-only-zotero ()
   (should-error (zotero-cite--open-url "https://x.org") :type 'user-error))

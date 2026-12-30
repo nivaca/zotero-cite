@@ -5,3 +5,5 @@ __pycache__/
 # what a build or a release leaves
 build/
 dist/
+# other projects, only to look at
+local-only/

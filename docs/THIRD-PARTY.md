@@ -12,6 +12,16 @@ installed separately and keeps its own licence.
 | [Zotero](https://www.zotero.org/), by the Corporation for Digital Scholarship | Keeps the works, and formats the references | AGPL-3.0 |
 | [Better BibTeX for Zotero](https://github.com/retorquere/zotero-better-bibtex), by Emiliano Heyns | Gives the citation keys, answers the searches and exports the `.bib` entries.  Its source was read to learn how its JSON-RPC interface answers; no code was copied | MIT |
 
+What was learnt from other projects
+-----------------------------------
+
+[emacs-zotero](https://gitlab.com/fvdbeek/emacs-zotero) (the package
+`zotero`), by Folkert van der Beek, GPL-3.0-or-later, is a browser and editor
+of Zotero libraries for Emacs.  Its source was read, and no code was copied.
+Three ideas come from it: to ask Zotero's API for the attachments of a work
+(here, the local one), to let one choose the program that opens them, and to
+take the HTML tags out of the titles.
+
 What is used to test it
 -----------------------
 

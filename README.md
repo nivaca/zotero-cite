@@ -60,7 +60,7 @@ The keys are those of `zotero-cite-map`, after the prefix you chose.
 | `r` | `zotero-cite-insert-reference` | Insert the formatted reference of a work |
 | `l` | `zotero-cite-insert-bibliography` | Insert the references of all the works cited |
 | `b` | `zotero-cite-update-bib` | Bring the works cited into the `.bib` file |
-| `o` | `zotero-cite-open` | Open the PDF of the work at point in Zotero |
+| `o` | `zotero-cite-open` | Open the PDF of the work at point, in Zotero or in Emacs |
 | `z` | `zotero-cite-show` | Show the work at point in Zotero |
 | `?` | `zotero-cite-check` | Check the connection |
 
@@ -143,14 +143,17 @@ own, so numeric styles lose their numbers.
 | `zotero-cite-xml-template` | How a citation is written in XML |
 | `zotero-cite-style`, `zotero-cite-locale` | Style and language of the references |
 | `zotero-cite-syntax` | Syntax to use, whatever the mode (it can be set per file) |
+| `zotero-cite-open-in` | Whether PDFs open in Zotero or in Emacs |
 | `zotero-cite-program` | Program that opens `zotero://` links |
 
 ## Limits
 
 - Zotero is searched by author, title, year and key. The title of the
   journal or the book helps to narrow a search, but not on its own.
-- Better BibTeX tells the attachments of your own library only. For a work
-  of a group library, `zotero-cite-open` shows the work in Zotero instead.
+- To open the PDFs of a group library, Zotero must allow it: in its settings,
+  under Advanced, “Allow other applications on this computer to communicate
+  with Zotero”. Without it, `zotero-cite-open` shows the work in Zotero
+  instead. The PDFs of your own library open either way.
 - The citations are not linked to Zotero as those of a word processor are:
   LaTeX, Org or Pandoc format them when the document is exported.
 

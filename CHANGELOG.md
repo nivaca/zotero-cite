@@ -11,4 +11,5 @@ All notable changes to zotero-cite. The releases are on
   references (`-insert-reference`, `-insert-bibliography`); the `.bib` file
   of the document (`-update-bib`, and `zotero-cite-mode` on saving); and the
   works opened in Zotero (`-open`, `-show`). Tested with Zotero 10 and 11,
-  with the date ranges, approximate dates and BC dates of the latter.
+  with the date ranges, approximate dates and BC dates of the latter. PDFs open in Zotero or in Emacs
+  (`zotero-cite-open-in`).
