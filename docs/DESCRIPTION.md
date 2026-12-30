@@ -146,7 +146,8 @@ pictures.  I did not want my own library in them, nor to take them again by
 hand after each change.  A script, `tools/screenshots.py`, opens a clean
 Emacs in a virtual display, types the keys and saves each step.  The works
 come from a small server that answers like Zotero, with a few books and
-articles that any philosopher knows.
+articles that any philosopher knows.  Only the two pictures of Zotero's own
+window are made by hand, in a Zotero 11 with the same works.
 
 Testing
 -------

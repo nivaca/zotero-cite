@@ -6,6 +6,7 @@ All notable changes to zotero-cite. The releases are on
 ## Unreleased
 
 - The README in Spanish, `README_es.md`, with the same pictures.
+- Both READMEs show Zotero's own citation window (`zotero-cite-pick`).
 
 ## 0.2.2 — 2026-12-30
 

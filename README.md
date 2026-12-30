@@ -103,6 +103,22 @@ documents or, as a local variable, for one. In XML the citation follows a
 template, `zotero-cite-xml-template`, whose fields are explained in its
 documentation (`C-h v`). A citation in XML is edited by hand, in the text itself.
 
+### With Zotero's own window
+
+If you prefer the citation window that Zotero shows in a word processor,
+`zotero-cite-pick` (`p`) opens it. Search there, and choose a work with Enter:
+
+![Zotero's citation window, with two works found for “quine”](docs/img/pick-search.png)
+
+Then type the pages, and look for more works if you want. Enter, with nothing
+left to choose, accepts the citation:
+
+![The same window, with the work chosen and its pages](docs/img/pick-pages.png)
+
+The citation is inserted in the syntax of the document, as with
+`zotero-cite-insert`: here, `\cite[20--23]{Quine1951}`. The formatted text
+below the works is only Zotero's preview.
+
 ### Completing the keys
 
 With `zotero-cite-mode` on, `completion-at-point` (`C-M-i`, or as you type
@@ -254,7 +270,8 @@ Zotero; with `ZOTERO_CITE_LIVE=1` they also ask the real one (at the port
 `ZOTERO_CITE_PORT`, if given), without changing anything.
 
 `tools/screenshots.py` takes the pictures of this page again, in a virtual
-display and with a few sample works in place of Zotero.
+display and with a few sample works in place of Zotero. The two of Zotero's
+window are not among them: they were taken by hand in Zotero 11.
 
 `tools/release.py` makes, signs and publishes a version.
 

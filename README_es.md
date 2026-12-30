@@ -105,6 +105,22 @@ todos los documentos o, como variable local, para uno solo. En XML la cita
 sigue una plantilla, `zotero-cite-xml-template`, cuyos campos explica su
 documentación (`C-h v`). Las citas en XML se corrigen a mano, en el texto.
 
+### Con la ventana de Zotero
+
+Si prefieres la ventana de citas que Zotero muestra en un procesador de texto,
+`zotero-cite-pick` (`p`) la abre. Busca en ella y elige una obra con Intro:
+
+![La ventana de citas de Zotero, con dos obras encontradas con “quine”](docs/img/pick-search.png)
+
+Después escribe las páginas, y busca más obras si quieres. Cuando ya no queda
+nada por elegir, Intro acepta la cita:
+
+![La misma ventana, con la obra elegida y sus páginas](docs/img/pick-pages.png)
+
+La cita queda en la sintaxis del documento, igual que con
+`zotero-cite-insert`: aquí, `\cite[20--23]{Quine1951}`. El texto con formato
+que aparece debajo de las obras es solo la vista previa de Zotero.
+
 ### Completar las claves
 
 Con `zotero-cite-mode` activo, `completion-at-point` (`C-M-i`, o a medida que
@@ -258,7 +274,8 @@ ni en la carpeta de straight.el. Las pruebas traen un Zotero falso; con
 `ZOTERO_CITE_PORT`, si se da), sin cambiar nada.
 
 `tools/screenshots.py` vuelve a hacer las capturas de esta página en una
-pantalla virtual, con unas pocas obras de muestra en lugar de Zotero.
+pantalla virtual, con unas pocas obras de muestra en lugar de Zotero. Las dos
+de la ventana de Zotero no salen de ahí: están hechas a mano en Zotero 11.
 
 `tools/release.py` prepara, firma y publica una versión.
 

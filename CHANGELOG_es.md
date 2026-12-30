@@ -6,6 +6,8 @@ Los cambios notables de zotero-cite. Las versiones están en
 ## Sin publicar
 
 - El README en español, `README_es.md`, con las mismas capturas.
+- Los dos README muestran la ventana de citas de Zotero
+  (`zotero-cite-pick`).
 
 ## 0.2.2 — 2026-12-30
 

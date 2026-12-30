@@ -52,7 +52,7 @@ Con Tempel, que es opcional, una plantilla puede citar con el elemento `(zotero 
 
 ### Las capturas
 
-`tools/screenshots.py` hace las imágenes del README: abre un Emacs limpio en una pantalla virtual, escribe las teclas y guarda cada paso. En lugar de Zotero responde un servidor pequeño con unas cuantas obras conocidas, así que las imágenes no muestran la biblioteca de nadie.
+`tools/screenshots.py` hace las imágenes del README: abre un Emacs limpio en una pantalla virtual, escribe las teclas y guarda cada paso. En lugar de Zotero responde un servidor pequeño con unas cuantas obras conocidas, así que las imágenes no muestran la biblioteca de nadie. Las dos de la ventana de citas de Zotero están hechas a mano, en un Zotero 11 con las mismas obras.
 
 ### Los adjuntos
 
