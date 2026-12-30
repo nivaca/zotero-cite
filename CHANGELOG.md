@@ -3,7 +3,7 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
-## Unreleased
+## 0.2.0 — 2026-12-30
 
 - **Templates**, with [Tempel](https://github.com/minad/tempel), which is
   optional: a template can cite with the element `(zotero FIELD)`, and

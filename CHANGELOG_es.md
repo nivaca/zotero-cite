@@ -3,7 +3,7 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
-## Sin publicar
+## 0.2.0 — 2026-12-30
 
 - **Plantillas**, con [Tempel](https://github.com/minad/tempel), que es
   opcional: una plantilla puede citar con el elemento `(zotero CAMPO)`, y
