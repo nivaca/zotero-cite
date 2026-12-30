@@ -79,14 +79,14 @@ Any other text goes as it is: `chap. 3`, `fol. 12r`, `1094a1`, or
 `12, my italics`.
 
 If point is on a citation, or just after it, the new work is added to it:
-`\autocite[3]{A}` becomes `\autocites[3]{A}[12]{B}`.
+`\cite[3]{A}` becomes `\cites[3]{A}[12]{B}`.
 
 With `C-u`, the command also asks for the text before (“see”), goes on
 asking for works until you finish, and in LaTeX asks for the command.
 
 | Syntax | Example |
 |---|---|
-| LaTeX | `\autocite[see][12--15]{Nash1960}` |
+| LaTeX | `\cite[see][12--15]{Nash1960}` |
 | Org | `[cite:see @Nash1960 pp. 12-15]` |
 | Markdown | `[see @Nash1960, pp. 12-15]` |
 | XML | `<bibl>see <ref target="#Nash1960">Nash 1960</ref>, <citedRange unit="page" from="12" to="15">12-15</citedRange></bibl>` |
@@ -94,17 +94,17 @@ asking for works until you finish, and in LaTeX asks for the command.
 The dates of Zotero 11 are written whole in the list and in XML: `1995–1996`,
 `ca. 1995`, `429 BC`, or the exact text of a date between quotation marks.
 
-In LaTeX the command is `\autocite`, or `\citep` if the document loads
-natbib, or `\cite` if it has a `\bibliography`; `zotero-cite-latex-command`
-sets another. In XML the citation follows a template,
-`zotero-cite-xml-template`, whose fields are explained in its documentation
-(`C-h v`). A citation in XML is edited by hand, in the text itself.
+In LaTeX the command is `\cite`, or `\citep` if the document loads natbib.
+`zotero-cite-latex-command` sets another, such as `"autocite"`, for all
+documents or, as a local variable, for one. In XML the citation follows a
+template, `zotero-cite-xml-template`, whose fields are explained in its
+documentation (`C-h v`). A citation in XML is edited by hand, in the text itself.
 
 ### Completing the keys
 
 With `zotero-cite-mode` on, `completion-at-point` (`C-M-i`, or as you type
-with Corfu) completes the key inside a citation: after `\autocite{`, `[cite:@`
-or `@`. What you type is searched as above, so `\autocite{aquinas` also
+with Corfu) completes the key inside a citation: after `\cite{`, `[cite:@`
+or `@`. What you type is searched as above, so `\cite{aquinas` also
 offers the works with that word in the title. With Zotero closed it offers
 nothing, and the other completions of the buffer go on.
 

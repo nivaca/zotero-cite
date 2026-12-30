@@ -347,8 +347,8 @@ It goes through the completion styles, as the real one does."
                  "\\citep[1]{A}\\citep[2]{B}")))
 
 (ert-deftest zc-latex-default ()
-  (dolist (case '(("" . "autocite") ("\\usepackage[round]{natbib}" . "citep")
-                  ("\\bibliography{x}" . "cite") ("% \\bibliography{x}" . "autocite")))
+  (dolist (case '(("" . "cite") ("\\usepackage[round]{natbib}" . "citep")
+                  ("% \\usepackage{natbib}" . "cite")))
     (zc-test-in 'latex (car case)
       (should (equal (zotero-cite--latex-default) (cdr case))))))
 
@@ -372,7 +372,7 @@ FULL is the prefix argument.  Return the buffer's text."
 
 (ert-deftest zc-insert ()
   (should (equal (zc-test--insert 'latex "a | b" '("nash 1960") '("12-15"))
-                 "a \\autocite[12--15]{Nash1960} b"))
+                 "a \\cite[12--15]{Nash1960} b"))
   (should (equal (zc-test--insert 'org "a |" '("nash 1960") '("12"))
                  "a [cite:@Nash1960 p. 12]"))
   (should (equal (zc-test--insert 'markdown "a |" '("nash 1960") '(""))
@@ -476,7 +476,7 @@ FULL is the prefix argument.  Return the buffer's text."
     (let ((zc-test--picked "[{\"citationKey\":\"A\"},{\"citationKey\":\"B\"}]"))
       (zc-test-in 'latex "|"
         (zotero-cite-insert-selected)
-        (should (equal (buffer-string) "\\autocite{A,B}"))))
+        (should (equal (buffer-string) "\\cite{A,B}"))))
     (let ((zc-test--picked ""))
       (zc-test-in 'latex "|"
         (should-error (zotero-cite-insert-selected) :type 'user-error)))))

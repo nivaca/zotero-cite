@@ -3,6 +3,12 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Unreleased
+
+- New citations in LaTeX use `\cite` instead of `\autocite`; with natbib,
+  still `\citep`. To have the old one, set `zotero-cite-latex-command` to
+  `"autocite"`.
+
 ## 0.2.0 — 2026-12-30
 
 - **Templates**, with [Tempel](https://github.com/minad/tempel), which is

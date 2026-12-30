@@ -3,6 +3,12 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
+## Sin publicar
+
+- Las citas nuevas en LaTeX usan `\cite` en lugar de `\autocite`; con
+  natbib, `\citep`, como antes. Para volver a la anterior basta poner
+  `"autocite"` en `zotero-cite-latex-command`.
+
 ## 0.2.0 — 2026-12-30
 
 - **Plantillas**, con [Tempel](https://github.com/minad/tempel), que es

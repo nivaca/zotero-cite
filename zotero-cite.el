@@ -95,13 +95,12 @@ Modes that are not known get the Markdown syntax."
 
 (defcustom zotero-cite-latex-command nil
   "LaTeX command for new citations, without the backslash.
-nil means to look at the buffer: \"citep\" if it loads natbib,
-\"cite\" if it has a \\bibliography, and \"autocite\" otherwise."
+nil means \"citep\" if the document loads natbib, and \"cite\" otherwise."
   :type '(choice (const :tag "Automatic" nil) string)
   :safe #'stringp)
 
 (defcustom zotero-cite-latex-commands
-  '("autocite" "cite" "parencite" "textcite" "footcite" "smartcite"
+  '("cite" "autocite" "parencite" "textcite" "footcite" "smartcite"
     "fullcite" "citeauthor" "citetitle" "citeyear" "nocite" "citep" "citet")
   "LaTeX commands offered by \\[universal-argument] \\[zotero-cite-insert]."
   :type '(repeat string))
@@ -761,10 +760,9 @@ Return its text, or nil if there is none.  Braces inside must match."
         (save-restriction
           (widen)
           (goto-char (point-min))
-          (cond ((re-search-forward "^[^%\n]*\\\\usepackage\\(?:\\[[^]]*\\]\\)?{natbib}" nil t)
-                 "citep")
-                ((re-search-forward "^[^%\n]*\\\\bibliography{" nil t) "cite")
-                (t "autocite"))))))
+          (if (re-search-forward "^[^%\n]*\\\\usepackage\\(?:\\[[^]]*\\]\\)?{natbib}" nil t)
+              "citep"
+            "cite")))))
 
 (defun zotero-cite--latex-args (before after)
   "Return the optional arguments for the notes BEFORE and AFTER."
