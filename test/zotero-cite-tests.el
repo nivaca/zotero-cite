@@ -381,6 +381,34 @@ It goes through the completion styles, as the real one does."
     (goto-char (point-min))
     (should (zotero-cite--next 'latex))))
 
+(ert-deftest zc-not-closed ()
+  "What is not closed is not a citation, and does not hide the next one."
+  (dolist (case '((latex "\\cite{ab \\cite{c}" "c") (latex "\\cite[see \\cite{c}" "c")
+                  (latex "\\cite{a% \n}" "a")
+                  (latex "5\\% \\cite{a} \\cite{b} % \\cite{c} \\cite{d}\n\\cite{e}" "a" "b" "e")
+                  (latex "\\footcite[see \\emph{x} {[}y{]}][3]{a}" "a")
+                  (org "[cite:see [cite:@c]" "c") (org "[cite:@a\n\n] [cite:@b\n;@c]" "b" "c")
+                  (markdown "[@@ [see @a]" "a") (markdown "@{b @{c}" "c")))
+    (zc-test-in (car case) (cadr case)
+      (should (equal (zotero-cite--document-keys) (cddr case))))))
+
+(ert-deftest zc-long-documents ()
+  "Documents with thousands of things that are not closed do not stop Emacs."
+  (dolist (case `((latex . "\\cite{ab ") (latex . "\\cite{a} ") (latex . "\\usepackage[\n")
+                  (org . "[cite:") (markdown . "@{") (markdown . "[@")))
+    (zc-test-in (car case) (apply #'concat (make-list 10000 (cdr case)))
+      (let ((start (float-time)))
+        (zotero-cite--document-keys)
+        (zotero-cite--declared-bib)
+        (when (eq (car case) 'latex) (zotero-cite--latex-default))
+        ;; Con holgura: sin compilar tarda unas décimas, y antes, minutos
+        (should (< (- (float-time) start) 15))))))
+
+(ert-deftest zc-strip ()
+  (should (equal (zotero-cite--strip " \"a b\" " " \"") "a b"))
+  (should (equal (zotero-cite--strip "  " " ") ""))
+  (should (equal (zotero-cite--strip "a" " ") "a")))
+
 (ert-deftest zc-markdown-not-citations ()
   (dolist (text '("[a@b.org](mailto:a@b.org)" "write to me@x.org" "[link]"))
     (zc-test-in 'markdown text

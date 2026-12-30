@@ -375,7 +375,7 @@ be one of `zotero-cite--read-methods'."
 (defun zotero-cite--title (item)
   "Return the title of ITEM without the HTML tags that Zotero allows."
   (zotero-cite--squeeze
-   (replace-regexp-in-string "</?\\(?:i\\|b\\|sub\\|sup\\|sc\\|span\\)\\(?: [^>]*\\)?>" ""
+   (replace-regexp-in-string "</?\\(?:i\\|b\\|sub\\|sup\\|sc\\|span\\)\\(?: [^<>]*\\)?>" ""
                              (zotero-cite--field item 'title))))
 
 (defun zotero-cite--key (item)
@@ -718,6 +718,14 @@ Not of \"1094a1\", \"1.2.3\" nor \"12r\", which are not pages.")
   (let ((bare (replace-regexp-in-string "\\`pp?\\.[ ~\u00a0]*" "" text)))
     (if (zotero-cite--pages bare) bare text)))
 
+(defun zotero-cite--strip (text chars)
+  "Return TEXT without the characters of the string CHARS at its ends.
+`string-trim' takes too long if there is a long run of them inside."
+  (let ((beg 0) (end (length text)) (chars (append chars nil)))
+    (while (and (< beg end) (memq (aref text beg) chars)) (cl-incf beg))
+    (while (and (< beg end) (memq (aref text (1- end)) chars)) (cl-decf end))
+    (substring text beg end)))
+
 (defun zotero-cite--squeeze (text)
   "Return TEXT in one line, with single spaces.
 Non-breaking spaces stay, unlike with `string-clean-whitespace'."
@@ -762,14 +770,22 @@ Non-breaking spaces stay, unlike with `string-clean-whitespace'."
     "supercite" "autocite" "Cite" "Parencite" "Textcite" "Smartcite" "Autocite")
   "Commands of biblatex that have a plural, such as \\autocites.")
 
+(defconst zotero-cite--group-limit 2000
+  "The most characters that a note or a list of keys can have.")
+
 (defun zotero-cite--read-group (open close)
   "Read the group between OPEN and CLOSE at point, and move after it.
 Return its text, or nil if there is none.  Braces inside must match."
   (when (eq (char-after) open)
-    (let ((start (1+ (point))) (depth 0) (end nil))
+    (let* ((start (1+ (point))) (depth 0) (end nil)
+           ;; Un grupo sin cerrar no debe llevar a leer todo el documento, y
+           ;; otra vez en la cita siguiente
+           (limit (min (point-max) (+ start zotero-cite--group-limit)))
+           (stops (string ?^ ?\\ ?\\ ?{ ?} ?\\ close)))
       (save-excursion
-        (forward-char)
-        (while (and (not end) (not (eobp)))
+        (goto-char start)
+        (while (and (not end) (progn (skip-chars-forward stops limit)
+                                     (< (point) limit)))
           (let ((char (char-after)))
             (cond ((eq char ?\\) (forward-char))   ; \{ o \] no cuentan
                   ((and (eq char close) (= depth 0)) (setq end (point)))
@@ -792,16 +808,37 @@ Return its text, or nil if there is none.  Braces inside must match."
   "Read the optional arguments and the keys at point, as a list of cites."
   (let* ((one (zotero-cite--read-group ?\[ ?\]))
          (two (and one (zotero-cite--read-group ?\[ ?\])))
-         (keys (zotero-cite--read-group ?{ ?})))
+         ;; Una clave no lleva llaves ni órdenes: si la lista no se cierra, se
+         ;; sabe en la primera
+         (keys (and (looking-at "{\\([^{}\\]*\\)}")
+                    (prog1 (match-string-no-properties 1) (goto-char (match-end 0))))))
     (when keys
       (let ((cites (mapcar (lambda (key) (list :key key))
-                           (split-string keys "," t "[ \t\n]+"))))
+                           ;; (un comentario tras una coma no es de la clave)
+                           (split-string (replace-regexp-in-string "%[^\n]*" "" keys)
+                                         "," t "[ \t\n]+"))))
         (when cites
           (when two
             (setf (plist-get (car cites) :before) (zotero-cite--latex-note one)))
           (setf (plist-get (car (last cites)) :after)
                 (zotero-cite--latex-note (or two one))))
         cites))))
+
+(defvar zotero-cite--clear-until nil
+  "While the citations of a buffer are read, where the last one was.
+There is no comment in its line before it.  It is nil out of there.")
+
+(defun zotero-cite--in-comment-p (pos)
+  "Return non-nil if POS is inside a LaTeX comment.
+Several citations in a line do not look at its start again."
+  (save-excursion
+    (goto-char pos)
+    (let ((from (max (pos-bol) (1- (or zotero-cite--clear-until 1)))))
+      (goto-char from)
+      (or (re-search-forward "\\(?:^\\|[^\\]\\)%" pos t)
+          (progn (when zotero-cite--clear-until
+                   (setq zotero-cite--clear-until pos))
+                 nil)))))
 
 (defun zotero-cite--latex-parse ()
   "Read the citation after the command just matched."
@@ -812,9 +849,7 @@ Return its text, or nil if there is none.  Braces inside must match."
          before after cites)
     (unless (or (member name zotero-cite--latex-not-citations)
                 ;; A command inside a comment is not a citation
-                (save-excursion
-                  (goto-char beg)
-                  (re-search-backward "\\(?:^\\|[^\\]\\)%" (line-beginning-position) t)))
+                (zotero-cite--in-comment-p beg))
       (goto-char (match-end 0))
       (if (not plural)
           (setq cites (zotero-cite--latex-cites))
@@ -840,7 +875,7 @@ Return its text, or nil if there is none.  Braces inside must match."
         (save-restriction
           (widen)
           (goto-char (point-min))
-          (if (re-search-forward "^[^%\n]*\\\\usepackage\\(?:\\[[^]]*\\]\\)?{natbib}" nil t)
+          (if (re-search-forward "^[^%\n]*\\\\usepackage\\(?:\\[[^]\\]*\\]\\)?{natbib}" nil t)
               "citep"
             "cite")))))
 
@@ -901,7 +936,7 @@ Return its text, or nil if there is none.  Braces inside must match."
   "Regexp of a key that Pandoc reads without braces.")
 
 (defconst zotero-cite--markdown-key
-  (concat "\\(-?\\)@\\(?:{\\([^}\n]+\\)}\\|\\(" zotero-cite--markdown-plain-key "\\)\\)")
+  (concat "\\(-?\\)@\\(?:{\\([^{}\n]+\\)}\\|\\(" zotero-cite--markdown-plain-key "\\)\\)")
   "Regexp of a key in Markdown: the hyphen, and the key in group 2 or 3.")
 
 (defun zotero-cite--markdown-braced (key)
@@ -940,7 +975,9 @@ key at the start and at the end, that Org allows."
         (style (match-string-no-properties 1))
         (start (match-end 0)))
     (goto-char start)
-    (when (search-forward "]" nil t)
+    ;; Otra cita, o el fin del párrafo, antes del corchete: esta no se cierra
+    (when (and (re-search-forward "\\]\\|\\[cite[/:]\\|\n[ \t]*\n" nil t)
+               (eq (char-before) ?\]))
       (pcase-let ((`(,cites ,before ,after)
                    (zotero-cite--split-cites
                     (buffer-substring-no-properties start (1- (point)))
@@ -1080,7 +1117,7 @@ Return nil at the end of the buffer."
                (pcase syntax
                  ('latex (cons zotero-cite--latex-regexp #'zotero-cite--latex-parse))
                  ('org (cons zotero-cite--org-regexp #'zotero-cite--org-parse))
-                 ('markdown (cons "\\[\\([^][]*@[^][]*\\)\\]"
+                 ('markdown (cons "\\[\\([^][@]*@[^][]*\\)\\]"
                                   #'zotero-cite--markdown-parse))))
               (case-fold-search nil)
               (found nil))
@@ -1094,7 +1131,8 @@ Return nil at the end of the buffer."
 (defun zotero-cite--at-point ()
   "Return the citation at point, or nil.
 Point may also be just after it."
-  (let ((pos (point)) (syntax (zotero-cite--syntax)) citation)
+  (let ((pos (point)) (syntax (zotero-cite--syntax)) (zotero-cite--clear-until 1)
+        citation)
     (save-excursion
       ;; Desde el comienzo del párrafo, y no del buffer: basta y es rápido
       (backward-paragraph 2)
@@ -1138,7 +1176,7 @@ Point may also be just after it."
     (save-restriction
       (widen)
       (goto-char (point-min))
-      (let ((syntax (zotero-cite--syntax)) keys)
+      (let ((syntax (zotero-cite--syntax)) (zotero-cite--clear-until 1) keys)
         (pcase syntax
           ('xml (setq keys (zotero-cite--matches zotero-cite-xml-key-regexp 1)))
           ('markdown (setq keys (zotero-cite--matches zotero-cite--markdown-bare-key 2 3)))
@@ -1636,7 +1674,7 @@ also the author, the year or a word of the title."
                 (zotero-cite--escape-text
                  (replace-regexp-in-string "[ \t\n]+" " " (zotero-cite--unescape-html raw))
                  syntax))))
-    (while (string-match "<\\(/?\\)\\([a-zA-Z0-9]+\\)\\([^>]*\\)>" html pos)
+    (while (string-match "<\\(/?\\)\\([a-zA-Z0-9]+\\)\\([^<>]*\\)>" html pos)
       (let* ((beg (match-beginning 0)) (end (match-end 0))
              (close (equal (match-string 1 html) "/"))
              (pair (alist-get (zotero-cite--html-format (downcase (match-string 2 html))
@@ -1856,21 +1894,23 @@ FILE is absolute."
               (pcase (zotero-cite--syntax)
                 ('latex
                  (cond ((re-search-forward
-                         "^[^%\n]*\\\\addbibresource\\(?:\\[[^]]*\\]\\)?{\\([^}]+\\)}" nil t)
+                         "^[^%\n]*\\\\addbibresource\\(?:\\[[^]\\]*\\]\\)?{\\([^{}\n]+\\)}" nil t)
                         (cons (match-string-no-properties 1) "Better BibLaTeX"))
                        ;; \bibliography{one,two}: the first one, without .bib
                        ((re-search-forward "^[^%\n]*\\\\bibliography{\\([^},]+\\)" nil t)
                         (cons (concat (string-remove-suffix
-                                       ".bib" (string-trim (match-string-no-properties 1)))
+                                       ".bib" (zotero-cite--strip (match-string-no-properties 1) " \t\n"))
                                       ".bib")
                               "Better BibTeX"))))
-                ('org (and (re-search-forward "^#\\+bibliography:[ \t]*\\(.+?\\)[ \t]*$" nil t)
-                           (cons (string-trim (match-string-no-properties 1) "\"" "\"")
+                ('org (and (re-search-forward "^#\\+bibliography:[ \t]*\\(.+\\)$" nil t)
+                           (cons (zotero-cite--strip
+                                  (zotero-cite--strip (match-string-no-properties 1) " \t")
+                                  "\"")
                                  "Better BibLaTeX")))
                 ('markdown
                  (and (re-search-forward
                        "^bibliography:[ \t]*\\(?:\n?[ \t]*- \\|\\[\\)?[ \t]*\\([^],\n]+\\)" nil t)
-                      (cons (string-trim (match-string-no-properties 1) "[\"' \t]+" "[\"' \t]+")
+                      (cons (zotero-cite--strip (match-string-no-properties 1) "\"' \t")
                             "Better BibLaTeX"))))))
         (when found
           (cons (zotero-cite--declared-path (car found)) (cdr found)))))))

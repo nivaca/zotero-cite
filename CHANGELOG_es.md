@@ -12,6 +12,9 @@ Los cambios notables de zotero-cite. Las versiones están en
 - Al guardar solo se leen archivos regulares que terminen en `.bib`. Un
   documento que declarara un dispositivo, como `/dev/zero`, llenaba la memoria.
 - `zotero-cite-open` solo abre en Emacs archivos regulares de este computador.
+- Los documentos con miles de citas en una línea, o de corchetes sin cerrar, ya
+  no detienen a Emacs segundos o minutos al guardar. Una nota de más de 2000
+  caracteres no se lee como parte de la cita.
 
 ## 0.2.4 — 2026-12-30
 

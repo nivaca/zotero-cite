@@ -11,6 +11,9 @@ All notable changes to zotero-cite. The releases are on
 - Only regular files that end in `.bib` are read on saving. A document that
   declared a device, such as `/dev/zero`, filled the memory.
 - `zotero-cite-open` opens in Emacs only regular files of this computer.
+- Documents with thousands of citations in a line, or of brackets that are
+  not closed, no longer stop Emacs for seconds or minutes on saving. A note of
+  more than 2000 characters is not read as part of a citation.
 
 ## 0.2.4 — 2026-12-30
 
