@@ -10,6 +10,9 @@ All notable changes to zotero-cite. The releases are on
 - `zotero-cite-update-bib` and the update on saving are faster with long
   documents, and `zotero-cite-insert-bibliography` asks Zotero for the
   libraries once, not with each reference.
+- The Zotero library is only read, and now the code makes sure of it: any
+  call that is not in a short list of reading ones is refused before it
+  reaches Zotero.
 - The search no longer drops the Greek letter iota when it takes the accents
   away.
 

@@ -304,6 +304,17 @@ It goes through the completion styles, as the real one does."
     (should (string-match-p "is it running"
                             (cadr (should-error (zotero-cite-check) :type 'user-error))))))
 
+(ert-deftest zc-read-only ()
+  "Nothing that could change the library ever leaves Emacs."
+  (zc-test-with-zotero
+    (dolist (method '("collection.scanAUX" "autoexport.add" "item.delete" ""))
+      (should-error (zotero-cite--rpc method "x")))
+    (should-error (zotero-cite--fetch "/connector/saveItems" "{}"))
+    (should-error (zotero-cite--fetch "/api/users/0/items" "[]"))
+    (should-not zc-test--calls)
+    ;; Lo que solo lee sí pasa
+    (should (zotero-cite--rpc "user.groups"))))
+
 (ert-deftest zc-status ()
   (should (string-match-p "Better BibTeX" (cadr (should-error (zotero-cite--check-status 404 "")))))
   (should-error (zotero-cite--check-status 500 "x\ny") :type 'user-error)

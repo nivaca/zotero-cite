@@ -10,6 +10,9 @@ Los cambios notables de zotero-cite. Las versiones están en
 - `zotero-cite-update-bib` y la actualización al guardar tardan menos en los
   documentos largos, y `zotero-cite-insert-bibliography` le pide a Zotero las
   bibliotecas una vez, no con cada referencia.
+- La biblioteca de Zotero solo se lee, y ahora el código lo garantiza: lo que
+  no esté en una lista corta de llamadas de lectura se rechaza antes de llegar
+  a Zotero.
 - Al quitar los acentos, la búsqueda ya no pierde la iota griega.
 
 ## 0.2.3 — 2026-12-30

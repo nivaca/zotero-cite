@@ -28,6 +28,10 @@ Better BibTeX encuentra bien una palabra, pero nada cuando hay dos: “nash” d
 
 Los acentos no cuentan al buscar. Quitarlos es lo más lento de todo, así que cada obra se prepara una sola vez por búsqueda y solo se descomponen los caracteres que no son ASCII. Con 3000 obras encontradas, cada tecla pasó de medio segundo a unas centésimas.
 
+### Solo lectura
+
+La biblioteca de Zotero nunca se modifica. El paquete solo puede llamar a los seis métodos de Better BibTeX que figuran en `zotero-cite--read-methods`, todos de lectura; cualquier otro da un error antes de que salga nada de Emacs.
+
 ### Las páginas
 
 “12-15” se escribe `[12--15]` en LaTeX, `pp. 12-15` en Org y Markdown, y `<citedRange unit="page" from="12" to="15">` en TEI. Lo que no son páginas (“1094a1”, “1.2.3”, “12r”, “chap. 3”) pasa tal cual.
@@ -62,7 +66,7 @@ Better BibTeX solo informa de los adjuntos de la biblioteca propia. Los de los g
 
 ## Validación
 
-Hay 61 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
+Hay 62 pruebas. Hablan con un Zotero falso, un pequeño servidor dentro del mismo Emacs que imita al verdadero, también en sus búsquedas fallidas de dos palabras. Revisan la búsqueda y su orden, la lectura y escritura de las citas, los cambios, la plantilla de XML, las referencias y, sobre todo, qué se escribe en los archivos `.bib` y qué se deja intacto. Una de ellas, que solo corre con `ZOTERO_CITE_LIVE=1`, lee del Zotero verdadero. `tools/test.py` corre cada prueba en un Emacs propio, varias a la vez.
 
 El paquete se usó también en una terminal, con Vertico y una biblioteca real, y sus resultados se pasaron a los programas que los leen: Biber y LaTeX, el analizador de Org, el citeproc de Pandoc y jing con el esquema de la TEI. Compila sin advertencias, y package-lint no encuentra problemas.
 

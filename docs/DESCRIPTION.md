@@ -167,10 +167,14 @@ It answers them one after another anyway, so I left that part as it was.
 A new test found an old mistake: the Greek iota disappeared with the accents,
 since Emacs takes it for the capital of one of them, the iota subscript.
 
+The package never changed anything in the library, but only because I had
+written no call that did.  Now it has a list of the six methods of Better
+BibTeX that it may use, all of them for reading, and refuses the others.
+
 Testing
 -------
 
-There are 61 tests.  They talk to a false Zotero, a small server inside the
+There are 62 tests.  They talk to a false Zotero, a small server inside the
 same Emacs, that repeats the behaviour of the real one, with its searches
 that fail with two words.  They check the search and the order of its
 results, the round trip of the citations in LaTeX, Org and Markdown, the

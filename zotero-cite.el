@@ -231,6 +231,10 @@ Return nil if it has no complete headers."
 PAYLOAD is a JSON string to post, or nil for a plain GET.
 CALLBACK is called once, with the status and the body; the status
 is nil if the connection broke."
+  ;; Posting is only for the questions of `zotero-cite--rpc'; the addresses of
+  ;; Zotero that save works (/connector/...) are posted to as well
+  (when (and payload (not (equal path "/better-bibtex/json-rpc")))
+    (error "Nothing can be posted to %s: the Zotero library is only read" path))
   (let* ((chunks nil)
          (size 0)
          (needed nil)
@@ -317,9 +321,21 @@ is nil if the connection broke."
   (json-parse-string string :object-type 'alist :array-type 'list
                      :null-object nil :false-object nil))
 
+;; La biblioteca de Zotero solo se lee.  Better BibTeX tiene también métodos
+;; que la cambian (`collection.scanAUX', por ejemplo, llena colecciones): los
+;; que no están en esta lista no se llaman nunca.
+
+(defconst zotero-cite--read-methods
+  '("api.ready" "user.groups" "item.search" "item.export" "item.bibliography"
+    "item.attachments")
+  "The only methods of Better BibTeX that may be called; all just read.")
+
 (defun zotero-cite--rpc (method &rest params)
   "Call METHOD of Better BibTeX with PARAMS, and return its result.
-Lists of strings go as vectors, and objects as alists."
+Lists of strings go as vectors, and objects as alists.  METHOD must
+be one of `zotero-cite--read-methods'."
+  (unless (member method zotero-cite--read-methods)
+    (error "Method %s is not allowed: the Zotero library is only read" method))
   (let ((answer (zotero-cite--json
                  (zotero-cite--fetch
                   "/better-bibtex/json-rpc"
