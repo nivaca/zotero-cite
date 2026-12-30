@@ -3,7 +3,7 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
-## Unreleased
+## 0.2.5 — 2026-12-30
 
 - A document can no longer make Emacs connect to another computer: a `.bib`
   file or a master file declared there is refused, unless the document is in
