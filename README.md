@@ -26,16 +26,16 @@ in your libraries.
 
 ## Installation
 
-With `use-package` and straight.el, from a folder with the source:
+With `use-package` and straight.el:
 
 ```elisp
 (use-package zotero-cite
-  :straight (:type nil :local-repo "~/path/to/zotero-cite")
+  :straight (:host github :repo "nivaca/zotero-cite")
   :bind-keymap ("C-c b" . zotero-cite-map)
   :hook ((LaTeX-mode org-mode markdown-mode) . zotero-cite-mode))
 ```
 
-Without a package manager:
+Without a package manager, from a folder with the source:
 
 ```elisp
 (add-to-list 'load-path "~/path/to/zotero-cite")
