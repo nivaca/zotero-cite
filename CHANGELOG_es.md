@@ -3,7 +3,7 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
-## Sin publicar
+## 0.2.4 — 2026-12-30
 
 - La búsqueda responde más rápido cuando aparecen muchas obras: cada una se
   prepara una sola vez, y no con cada tecla.
