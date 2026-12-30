@@ -46,3 +46,16 @@ What is used to test it
 | [Vertico](https://github.com/minad/vertico) and [Corfu](https://github.com/minad/corfu), by Daniel Mendler | Show the lists in the pictures (`tools/screenshots.py`) | GPL-3.0-or-later |
 | [Modus themes](https://protesilaos.com/emacs/modus-themes), by Protesilaos Stavrou (part of GNU Emacs) | The colours of the pictures | GPL-3.0-or-later |
 | [ImageMagick](https://imagemagick.org/), [xdotool](https://github.com/jordansissel/xdotool), by Jordan Sissel, and [Xvfb](https://www.x.org/) | Take the pictures in a virtual display | ImageMagick, BSD-3-Clause and MIT |
+
+What the manuals are made with
+------------------------------
+
+The manuals and the cheatsheets are composed with LuaLaTeX, latexmk and
+makeindex, of [TeX Live](https://tug.org/texlive/) (each package has its own
+free licence).  Their PDF files carry parts of these typefaces:
+
+| Typeface | Where | Licence |
+|---|---|---|
+| [Junicode](https://github.com/psb1558/Junicode-font), by Peter S. Baker | The manuals | OFL-1.1 |
+| [DejaVu Sans Mono](https://dejavu-fonts.github.io/), by the DejaVu authors, from Bitstream Vera | The code in the manuals | Bitstream Vera, and public domain |
+| [Fira Sans and Fira Mono](https://github.com/mozilla/Fira), by Erik Spiekermann, Ralph du Carrois and Carrois Apostrophe, for Mozilla | The cheatsheets | OFL-1.1 |

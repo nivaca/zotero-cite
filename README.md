@@ -11,6 +11,9 @@ Zotero.
 ![Emacs with a LaTeX document; below, the works found for “quine”, with their
 keys, journals and libraries](docs/img/search.png)
 
+There is a [user manual](docs/MANUAL_en.pdf), with everything and an index,
+and a [cheatsheet](docs/cheatsheet/zotero-cite-cheatsheet.pdf) of two pages.
+
 ## What it needs
 
 - Emacs 31.1 or later. It depends on no other package; with Vertico the

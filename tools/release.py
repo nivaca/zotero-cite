@@ -9,18 +9,19 @@ de CHANGELOG.md.  En orden, el script:
 
   1. comprueba que está en main, sin nada fuera de un commit, que la etiqueta
      vVERSIÓN es nueva o está en este commit, que hay notas y que la clave de
-     firma está en gpg y es la de packaging/;
+     firma está en gpg y es la de packaging/; también, que los PDF de los
+     manuales y de las hojas de referencia están al día;
   2. compila el paquete, con las advertencias como errores, y corre las pruebas,
      cada una en un Emacs propio, varias a la vez (tools/test.py);
-  3. hace build/release/zotero-cite-v.VERSIÓN.zip con git archive, y lo firma,
-     con SHA256SUMS; comprueba las firmas solo con la clave pública publicada;
+  3. hace build/release/zotero-cite-v.VERSIÓN.zip con git archive, copia al lado
+     los cuatro PDF, y lo firma todo, con SHA256SUMS; comprueba las firmas solo con la clave pública publicada;
   4. pone una etiqueta firmada, la comprueba, y sube main y la etiqueta;
   5. crea la versión en GitHub, descarga cada archivo y lo compara;
   6. guarda el zip en dist/, en lugar de los anteriores, y borra build/release/.
 
 Lo que ya está hecho se salta: después de un fallo basta con correrlo otra vez.
 --dry-run hace los pasos 1 a 3.  Sin --yes, pregunta antes del paso 4.
-Necesita git, gpg y gh; el repositorio de GitHub debe existir ya.
+Necesita git, gpg, gh y pdftotext; el repositorio de GitHub debe existir ya.
 """
 
 import sys
@@ -50,6 +51,10 @@ PUBLIC = ROOT / "packaging" / f"RPM-GPG-KEY-{REPO}"
 OUT = ROOT / "build" / "release"
 SUMS = OUT / "SHA256SUMS"
 DIST = ROOT / "dist"
+# Los PDF están en git y se publican también aparte: los manuales los hace
+# latexmk en docs/, y las hojas, tools/cheatsheet.py
+MANUALS = ("docs/MANUAL_en", "docs/MANUAL_es")
+CHEATSHEETS = ("docs/cheatsheet/zotero-cite-cheatsheet", "docs/cheatsheet/zotero-cite-cheatsheet_es")
 # La etiqueta lleva el correo de la clave, para que GitHub la dé por verificada
 TAGGER = ("-c", "user.email=nivaca@fastmail.com")
 
@@ -167,6 +172,24 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def last_commit(*paths: str) -> int:
+    """The time of the last commit that changed PATHS (0 if none)."""
+    return int(git("log", "-1", "--format=%ct", "--", *paths) or 0)
+
+
+def stale_pdfs(version: str) -> list[str]:
+    """The PDFs older than their LaTeX, or that do not carry VERSION."""
+    common = {MANUALS: "docs/manual.ist", CHEATSHEETS: "docs/cheatsheet/mypreamble.tex"}
+    stale = []
+    for group, shared in common.items():
+        for name in group:
+            # La versión va en la primera página de los cuatro
+            first = run("pdftotext", "-l", "1", f"{name}.pdf", "-")
+            if last_commit(f"{name}.pdf") < last_commit(f"{name}.tex", shared) or version not in first:
+                stale.append(f"{name}.pdf")
+    return stale
+
+
 def checks(key: str) -> tuple[str, str, bool, str]:
     """Check that the version can be released: (version, tag, already tagged, notes)."""
     m = re.search(r"^;; Version: (\S+)", read("zotero-cite.el"), re.M)
@@ -186,6 +209,9 @@ def checks(key: str) -> tuple[str, str, bool, str]:
         raise Failure(f"CHANGELOG.md has no section for {version}")
     if not re.search(rf"^## {re.escape(version)} ", read("CHANGELOG_es.md"), re.M):
         raise Failure(f"CHANGELOG_es.md has no section for {version}")
+    if stale := stale_pdfs(version):
+        raise Failure("These have to be made again (latexmk in docs/, tools/cheatsheet.py) and "
+                      "committed: " + ", ".join(stale))
     if subprocess.run(["gpg", "--batch", "--list-secret-keys", key], capture_output=True).returncode:
         raise Failure(f"The signing key {key} is not in this machine's gpg")
     if key not in key_fingerprints(PUBLIC):
@@ -266,8 +292,12 @@ def release(args):
     git("archive", "--format=zip", f"--prefix={asset.stem}/", "--output", str(asset), "HEAD")
     say(f"  {asset.relative_to(ROOT)} ({asset.stat().st_size:,} bytes)")
     say("==> Sign")
-    assets = sign_files([asset], key, PUBLIC, SUMS)
-    body = (f"{notes}\n\nFile: `{asset.name}`, the package, its tests and its documentation.\n\n"
+    pdfs = [Path(shutil.copy2(ROOT / f"{name}.pdf", OUT)) for name in MANUALS + CHEATSHEETS]
+    # Los manuales se publican con el nombre del programa
+    pdfs = [p.replace(OUT / f"{REPO}-{p.name}") if p.name.startswith("MANUAL") else p for p in pdfs]
+    assets = sign_files([asset, *pdfs], key, PUBLIC, SUMS)
+    body = (f"{notes}\n\nFiles: `{asset.name}`, the package, its tests and its documentation; and the "
+            f"manual and the cheatsheet, in English and Spanish (`_es`), as PDF.\n\n"
             f"Every file is signed with the project's key ({key}): `FILE.asc` is the signature "
             f"of `FILE`, and `SHA256SUMS`, signed too, lists their SHA-256. To check one: "
             f"`gpg --import {PUBLIC.name}`, then `gpg --verify {asset.name}.asc {asset.name}`.\n")

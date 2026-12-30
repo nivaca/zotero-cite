@@ -1053,6 +1053,65 @@ ANSWERS are the work to search and then the pages."
 (ert-deftest zc-open-url-only-zotero ()
   (should-error (zotero-cite--open-url "https://x.org") :type 'user-error))
 
+;;;; Los manuales y las hojas de referencia
+
+(defvar zc-root (file-name-directory (directory-file-name (file-name-directory (or load-file-name buffer-file-name)))))
+
+(defconst zc-manuals '("docs/MANUAL_en.tex" "docs/MANUAL_es.tex"))
+(defconst zc-sheets '("docs/cheatsheet/zotero-cite-cheatsheet.tex"
+                      "docs/cheatsheet/zotero-cite-cheatsheet_es.tex"))
+
+(defun zc-file (name)
+  "The text of the file NAME of the project."
+  (with-temp-buffer
+    (insert-file-contents (expand-file-name name zc-root))
+    (buffer-string)))
+
+(ert-deftest zc-docs-options ()
+  ;; Cada opción tiene su apartado en los manuales y su línea en las hojas
+  (let (options)
+    (mapatoms (lambda (symbol)
+                (when (and (custom-variable-p symbol)
+                           (string-prefix-p "zotero-cite-" (symbol-name symbol))
+                           ;; (el gancho del modo lo crea Emacs)
+                           (not (string-suffix-p "-hook" (symbol-name symbol))))
+                  (push (symbol-name symbol) options))))
+    (should (> (length options) 10))
+    (dolist (option options)
+      (dolist (file zc-manuals)
+        (should (string-search (format "\\subsection{\\texttt{%s}}" option) (zc-file file))))
+      (dolist (file zc-sheets)
+        (should (string-search (format "\\cmd{%s}" (string-remove-prefix "zotero-cite" option))
+                               (zc-file file)))))))
+
+(ert-deftest zc-docs-keys ()
+  ;; The tables of keys say the same as `zotero-cite-map'
+  (map-keymap
+   (lambda (event command)
+     (let ((key (single-key-description event)))
+       (dolist (file zc-manuals)
+         (should (string-search (format "\\key{%s} & \\el{%s} &" key command) (zc-file file))))
+       (dolist (file zc-sheets)
+         (should (string-search (format "\n\\kbd{%s} & " key) (zc-file file))))))
+   zotero-cite-map))
+
+(ert-deftest zc-docs-names ()
+  ;; Todo nombre del paquete que citan existe: ni erratas ni nombres viejos
+  (dolist (file (append zc-manuals zc-sheets))
+    (with-temp-buffer
+      (insert (zc-file file))
+      (goto-char (point-min))
+      (while (re-search-forward "\\\\\\(?:el\\|cmd\\){\\(zotero-cite-[a-z-]+[a-z]\\)}" nil t)
+        (let ((symbol (intern-soft (match-string 1))))
+          (should (or (fboundp symbol) (boundp symbol) (facep symbol))))))))
+
+(ert-deftest zc-docs-version ()
+  ;; The manuals carry the version of the package
+  (string-match "^;; Version: \\(.+\\)$" (zc-file "zotero-cite.el"))
+  (let ((version (match-string 1 (zc-file "zotero-cite.el"))))
+    (dolist (file zc-manuals)
+      (should (string-search (format "{\\version}{%s}" version) (zc-file file))))))
+
 ;;;; El Zotero de verdad (solo lectura)
 
 (ert-deftest zc-live-search-and-export ()

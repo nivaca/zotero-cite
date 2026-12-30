@@ -46,3 +46,16 @@ Lo que se usa para probarlo
 | [Vertico](https://github.com/minad/vertico) y [Corfu](https://github.com/minad/corfu), de Daniel Mendler | Muestran las listas en las capturas (`tools/screenshots.py`) | GPL-3.0-or-later |
 | [Modus themes](https://protesilaos.com/emacs/modus-themes), de Protesilaos Stavrou (parte de GNU Emacs) | Los colores de las capturas | GPL-3.0-or-later |
 | [ImageMagick](https://imagemagick.org/), [xdotool](https://github.com/jordansissel/xdotool), de Jordan Sissel, y [Xvfb](https://www.x.org/) | Hacen las capturas en una pantalla virtual | ImageMagick, BSD-3-Clause y MIT |
+
+Con qué se hacen los manuales
+-----------------------------
+
+Los manuales y las hojas de referencia se componen con LuaLaTeX, latexmk y
+makeindex, de [TeX Live](https://tug.org/texlive/) (cada paquete tiene su
+propia licencia libre).  Sus PDF llevan dentro partes de estas letras:
+
+| Letra | Dónde | Licencia |
+|---|---|---|
+| [Junicode](https://github.com/psb1558/Junicode-font), de Peter S. Baker | Los manuales | OFL-1.1 |
+| [DejaVu Sans Mono](https://dejavu-fonts.github.io/), de los autores de DejaVu, a partir de Bitstream Vera | El código de los manuales | Bitstream Vera, y dominio público |
+| [Fira Sans y Fira Mono](https://github.com/mozilla/Fira), de Erik Spiekermann, Ralph du Carrois y Carrois Apostrophe, para Mozilla | Las hojas de referencia | OFL-1.1 |

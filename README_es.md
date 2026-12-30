@@ -11,6 +11,11 @@ citadas.
 ![Emacs con un documento de LaTeX; abajo, las obras encontradas con “quine”,
 con sus claves, revistas y bibliotecas](docs/img/search.png)
 
+Hay un [manual del usuario](docs/MANUAL_es.pdf), completo y con índice
+alfabético, y una
+[hoja de referencia](docs/cheatsheet/zotero-cite-cheatsheet_es.pdf) de dos
+páginas.
+
 ## Qué necesita
 
 - Emacs 31.1 o posterior. No depende de ningún otro paquete; con Vertico los

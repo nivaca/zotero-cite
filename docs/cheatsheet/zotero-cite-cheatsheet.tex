@@ -1,0 +1,242 @@
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
+% Hoja de referencia, en inglés.  La versión la pone tools/cheatsheet.py.
+% Página 1: citar.  Página 2: plantillas, el archivo .bib y las opciones.
+\documentclass[10pt]{article}
+\usepackage[english]{babel}
+\input{mypreamble}
+\providecommand{\version}{}
+\hypersetup{pdftitle={zotero-cite cheatsheet}}
+
+\begin{document}
+
+% ------------------------------------------------------------ Citar
+\header{1. Citing}{version \version\quad
+  \href{https://github.com/nivaca/zotero-cite}{github.com/nivaca/zotero-cite}\quad
+  manual: docs/MANUAL\_en.pdf\quad page 2: templates, .bib file, options}
+
+\begin{multicols}{3}
+
+\sect{Set up}
+Zotero open, with the Better BibTeX add-on. In the init file, with straight.el:
+\begin{block}
+(use-package zotero-cite\\
+\ind :straight (:host github\\
+\ind\ind :repo "nivaca/zotero-cite")\\
+\ind :bind-keymap ("C-c b" . zotero-cite-map)\\
+\ind :hook ((LaTeX-mode org-mode\\
+\ind\ind markdown-mode nxml-mode)\\
+\ind\ind . zotero-cite-mode))
+\end{block}
+\kbd{C-c b ?} says whether Zotero answers. Update: \kbd{M-x straight-pull-package RET zotero-cite},
+then restart.
+
+\sect{Keys, after \texttt{C-c b}}
+\begin{keys}[0.12]
+\kbd{i} & search a work and cite it \\
+\kbd{e} & change its pages and the text before \\
+\kbd{k} & take the work out of the citation \\
+\kbd{p} & cite with Zotero's own window \\
+\kbd{s} & cite what is selected in Zotero \\
+\kbd{t} & cite with a template \\
+\kbd{r} & insert a formatted reference \\
+\kbd{l} & insert those of all the works cited \\
+\kbd{b} & update the \texttt{.bib} file \\
+\kbd{o} & open the PDF \\
+\kbd{z} & show the work in Zotero \\
+\kbd{?} & check the connection \\
+\end{keys}
+\kbd{e} and \kbd{k}: not in XML. \kbd{o} and \kbd{z}: the work at point, or one that you choose.
+
+\sect{With \texttt{C-u} before}
+\begin{keys}[0.27]
+\kbd{C-u C-c b i} & ask for everything: LaTeX command, text before, pages, more works \\
+\kbd{C-u C-c b r} & ask for the CSL style \\
+\kbd{C-u C-c b b} & leave in the \texttt{.bib} only what is cited here \\
+\end{keys}
+
+\columnbreak
+
+\sect{Searching}
+\begin{keys}[0.33]
+\texttt{nash giles} & words of author, title or year, in any order \\
+\texttt{nash 1960} & the year too \\
+\texttt{ciceron} & finds \emph{Cicerón}: no accents, no capitals \\
+\texttt{Nash1960} & the citation key goes first \\
+\textit{(nothing)} & the last works cited \\
+\end{keys}
+Words of the journal narrow a search, but do not find a work alone. Without Vertico, the list comes
+with \kbd{TAB}.
+
+\sect{Pages}
+\begin{keys}[0.3]
+\texttt{12} & \texttt{[12]}\quad\texttt{p. 12} \\
+\texttt{12-15} & \texttt{[12-{}-15]}\quad\texttt{pp. 12-15} \\
+\texttt{3, 7-9} & \texttt{[3, 7-{}-9]}\quad\texttt{pp. 3, 7-9} \\
+\texttt{chap. 3} & as it is; also \texttt{fol. 12r}, \texttt{1094a1} \\
+\texttt{12, my italics} & \texttt{p. 12, my italics} \\
+\textit{(nothing)} & no pages \\
+\end{keys}
+(LaTeX; then Org and Markdown.)
+
+\sect{Several works}
+With point on a citation, or just after it, \kbd{C-c b i} adds the work to it:
+\begin{block}
+\textbackslash cite\{A\}\ $\to$ \textbackslash cites\{A\}[12]\{B\}\\{}
+[cite:@A]\ $\to$ [cite:@A; @B p. 12]\\{}
+[@A]\ $\to$ [@A; @B, p. 12]
+\end{block}
+\cmd{\textbackslash cites} needs biblatex; with natbib, one command after another.
+
+\sect{Zotero's window}
+\kbd{C-c b p}: search, \kbd{Enter} to choose, type the pages, \kbd{Enter} to accept. Emacs can be
+used meanwhile.
+
+\columnbreak
+
+\sect{What is written}
+\begin{keys}[0.24]
+LaTeX & \texttt{\textbackslash cite[see][12-{}-15]\{Nash1960\}} \\
+Org & \texttt{[cite:see @Nash1960 pp. 12-15]} \\
+Markdown & \texttt{[see @Nash1960, pp. 12-15]} \\
+XML (TEI) & \texttt{<bibl>see <ref target= "\#Nash1960">Nash 1960</ref>, <citedRange unit="page" from="12" to="15">12-15 </citedRange></bibl>} \\
+\end{keys}
+The major mode decides; \cmd{zotero-cite-syntax} forces another. LaTeX: \cmd{\textbackslash citep} if
+natbib is loaded.
+
+\sect{Completing keys}
+With \cmd{zotero-cite-mode}, \kbd{C-M-i} (or Corfu, as you type) after two letters:
+\begin{block}
+\textbackslash cite\{aqui\quad [cite:@aqui\quad @aqui
+\end{block}
+It searches as above, so a word of the title is enough.
+
+\sect{Formatted references}
+\kbd{C-c b r}: one. \kbd{C-c b l}: all those cited, in alphabetical order; in XML, a
+\texttt{<listBibl>} whose \texttt{xml:id} are those of the citations (\texttt{Kant:1992} $\to$
+\texttt{Kant\_1992}).
+
+\sect{PDFs of a group library}
+Zotero must allow it: \emph{Settings > Advanced > Allow other applications on this computer to
+communicate with Zotero}.
+
+\end{multicols}
+
+\newpage
+
+% ------------------------------------------------------------ Lo demás
+\header{2. Templates, the \texttt{.bib} file, options}{version \version\quad page 1: citing}
+
+\begin{multicols}{3}
+
+\sect{Templates (Tempel)}
+\kbd{C-c b t} offers those that cite, and asks for the work:
+\begin{keys}[0.2]
+\texttt{ztext} & \cmd{\textbackslash textcite}, \texttt{[cite/t:...]}, \texttt{@key} \\
+\texttt{zfoot} & in a footnote (LaTeX, XML) \\
+\texttt{zname} & only the author (LaTeX) \\
+\texttt{zquote} & the selected quotation, and its citation \\
+\end{keys}
+Also by name, with \cmd{tempel-expand}.
+
+\sect{Your own templates}
+In the file of \cmd{tempel-path}:
+\begin{block}
+latex-mode\\[2pt]
+(see "\textbackslash\textbackslash footnote\{See " (zotero authors)\\
+\ind ", " (zotero title)\\
+\ind (zotero pages ", ") ".\}")
+\end{block}
+\begin{keys}[0.36]
+\texttt{(zotero cite)} & the whole citation \\
+\texttt{key} \texttt{pages} & the key, the pages \\
+\texttt{authors} \texttt{year} \texttt{title} & the data of the work \\
+\texttt{reference} & the formatted reference \\
+\texttt{id} \texttt{range} & in XML: \texttt{xml:id}, \texttt{<citedRange>} \\
+\texttt{link} & the \texttt{zotero://} link \\
+\texttt{publisher} \texttt{DOI}\dots & any other field of CSL \\
+\texttt{(zotero pages "[" "]")} & with text around, if not empty \\
+\end{keys}
+For every new citation:
+\begin{block}
+(setopt zotero-cite-insert-with\\
+\ind '((xml . mybibl)))
+\end{block}
+
+\columnbreak
+
+\sect{The \texttt{.bib} file}
+\kbd{C-c b b} makes or updates the one that is declared:
+\begin{keys}[0.22]
+biblatex & \texttt{\textbackslash addbibresource\{refs.bib\}} \\
+BibTeX & \texttt{\textbackslash bibliography\{refs\}} \\
+Org & \texttt{\#+bibliography: refs.bib} \\
+Markdown & \texttt{bibliography: refs.bib} (YAML) \\
+\end{keys}
+\textbf{Made by the package}: written again each time; keeps the works of other chapters; completed
+on saving, with \cmd{zotero-cite-mode}. Do not change it by hand.
+
+\textbf{Any other}: only grows at its end, and only with \kbd{C-c b b}.
+
+\sect{XML template}
+\begin{block}
+<bibl>\{\%b \}<ref target="\#\%i">\%a \%y</ref>\\
+\ind\{, \%c\}</bibl>
+\end{block}
+\begin{keys}[0.2]
+\texttt{\%k} \texttt{\%i} & the key; as an \texttt{xml:id} \\
+\texttt{\%a} \texttt{\%y} \texttt{\%t} & authors, year, title \\
+\texttt{\%b} \texttt{\%p} & text before; pages \\
+\texttt{\%c} \texttt{\%u} & \texttt{<citedRange>}; address in zotero.org \\
+\texttt{\{...\}} & left out if a field is empty \\
+\end{keys}
+
+\sect{When something fails}
+\begin{keys}[0.42]
+\texttt{does not answer} & open Zotero \\
+\texttt{without the Better BibTeX} & install the add-on \\
+\texttt{not in Zotero: \dots} & the key changed, or is mistyped \\
+a work does not appear & search one word of its author or title \\
+\texttt{cannot be used inside} & no \texttt{[ ] ; @} in Org and Markdown \\
+\texttt{in another computer} & set \cmd{-bib-file} \\
+\end{keys}
+
+\columnbreak
+
+\sect{Options}
+{\footnotesize \kbd{M-x customize-group RET zotero-cite}, or \cmd{setopt}. All begin with
+\cmd{zotero-cite-}; those with * can be set in a file with no question.}
+\begin{keys}[0.37]
+\cmd{-libraries} & names, the preferred one first; nil: all \\
+\cmd{-ask-pages} & t: ask for the pages \\
+\cmd{-syntax} * & \texttt{latex}, \texttt{org}, \texttt{markdown}, \texttt{xml}; nil: by mode \\
+\cmd{-latex-command} * & such as \texttt{"autocite"}; nil: \texttt{cite}, or \texttt{citep} \\
+\cmd{-latex-commands} & those offered with \kbd{C-u} \\
+\cmd{-xml-template} * & how XML is written \\
+\cmd{-xml-key-regexp} & how its keys are found \\
+\cmd{-templates} & the ready templates \\
+\cmd{-insert-with} & template of new citations \\
+\cmd{-bib-file} & instead of the one declared \\
+\cmd{-update-on-save} & t: complete the \texttt{.bib} on saving \\
+\cmd{-style} * & CSL; \texttt{"chicago-author-date"} \\
+\cmd{-locale} * & \texttt{"en-US"}; nil: Zotero's \\
+\cmd{-open-in} & PDFs in \texttt{zotero} or \texttt{emacs} \\
+\cmd{-program} & opens \texttt{zotero://}; nil: found by itself \\
+\cmd{-port} & 23119 \\
+\cmd{-timeout} & 10 seconds \\
+\end{keys}
+
+\sect{For one document}
+\begin{block}
+\%\%\% Local Variables:\\
+\%\%\% zotero-cite-latex-command: "footcite"\\
+\%\%\% End:
+\end{block}
+
+\vfill
+{\scriptsize Needs Emacs 31.1+, Zotero with Better BibTeX; Tempel for the templates. Zotero's
+libraries are only read. GPL-3.0-or-later. Nicolas Vaughan,
+\href{mailto:nicolasvaughan@proton.me}{nicolasvaughan@proton.me}\par}
+
+\end{multicols}
+\end{document}

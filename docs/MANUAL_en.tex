@@ -1,0 +1,1101 @@
+\newcommand*{\version}{0.2.6}
+
+\documentclass[12pt,
+              article,
+              oneside
+              ]{memoir}
+
+\usepackage{iftex}
+
+\ifluatex
+  \usepackage{fontspec}
+\fi
+
+\usepackage[
+  english,
+  % spanish,% <- principal
+]{babel}
+
+\ifluatex
+% LuaLaTeX --------------------
+\defaultfontfeatures{Ligatures=TeX, Scale=MatchLowercase}
+\usepackage[MainFeatures={medium,
+  Ligatures=Common,
+  Numbers=OldStyle,
+  SmallCapsFeatures = {LetterSpace=5.0}}]
+{junicodevf}
+% sin las ligaduras de TeX: --all no se vuelve una raya
+\setmonofont[Scale=MatchLowercase, Ligatures=ResetAll]{DejaVu Sans Mono}
+\else
+% PDFLaTeX ---------------------
+\usepackage[T1]{fontenc}
+\usepackage[osf]{libertinus}
+\usepackage[scaled=0.9]{FiraMono}
+\input glyphtounicode
+\pdfgentounicode=1
+\fi
+
+\usepackage[babel=true, verbose=false, tracking=true, expansion=true, protrusion=true, final, draft=false]{microtype}
+\SetTracking{ encoding = *, shape = sc }{ 30 }
+\SetTracking[context = notracking, ]{encoding = *}{0}
+
+\usepackage[autostyle=false, style=british]{csquotes}
+\usepackage{latexcolors}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+
+\clubpenalty=9999
+\widowpenalty=9999
+\brokenpenalty=5000
+\frenchspacing
+\raggedbottom
+\midsloppy
+\parindent=14pt
+\fboxsep=2pt
+
+\renewcommand\thesection{\arabic{section}}
+\chapterstyle{reparticle}
+
+\usepackage{enumitem}
+\setlist{noitemsep, nosep}
+\setlist[description]{font=\itshape}
+
+% las citas, con la sangría del párrafo
+\renewenvironment{quote}%
+ {\begin{list}{}%
+              {\setlength\rightmargin{0pt}%
+              \setlength\leftmargin{\parindent}}%
+  \item[]\small\ignorespaces}
+ {\unskip\end{list}}
+
+% verbatim blocks a bit smaller, so the Lisp lines fit
+\makeatletter
+\renewcommand*{\verbatim@font}{\ttfamily\footnotesize}
+\makeatother
+
+\definecolor{Link}{HTML}{408080}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  filecolor=blue,
+  citecolor = black,
+  urlcolor=Link,
+}
+\urlstyle{tt}
+\usepackage{bookmark}
+
+\setlength{\droptitle}{-2cm}
+
+\title{\bfseries%
+  \texttt{zotero-cite} v.\version{} \\
+  User Manual}
+
+\author{%
+  Nicolás Vaughan\\
+  \begin{minipage}[t]{0.8\linewidth}
+    \centering\small%
+    \href{mailto:nicolasvaughan@proton.me}{\texttt{nicolasvaughan@proton.me}}\\
+    \url{https://nicolasvaughan.org}\\
+    \url{https://github.com/nivaca/zotero-cite}\\
+  \end{minipage}}
+
+\date{2026-12-30}
+
+% el título y el autor en los metadatos del PDF
+\hypersetup{pdftitle={zotero-cite User Manual}, pdfauthor={Nicolás Vaughan}}
+
+% el índice (makeindex, con el estilo manual.ist: véase latexmkrc)
+\makeindex
+
+% menus and keys
+\newcommand*{\menu}[1]{\textit{#1}}
+% se puede cortar la línea después de cada >
+\newcommand*{\then}{\,>\allowbreak\,}
+\newcommand*{\key}[1]{\texttt{#1}}
+
+% una orden de LaTeX: \lcmd{cite}
+\newcommand*{\lcmd}[1]{\texttt{\textbackslash #1}}
+% a Lisp name, which may break after its hyphens in narrow columns
+\ExplSyntaxOn
+\NewDocumentCommand{\el}{m}{
+  \tl_set:Nn \l_tmpa_tl {#1}
+  \tl_replace_all:Nnn \l_tmpa_tl {-} {-\allowbreak}
+  \texttt{\tl_use:N \l_tmpa_tl}
+}
+\ExplSyntaxOff
+
+% una tabla, una lista o un ejemplo no se separan de la línea que los anuncia
+\makeatletter
+\@beginparpenalty=10000
+\makeatother
+
+\begin{document}
+\maketitle
+
+\tableofcontents*
+
+% ==================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\noindent
+\index{Zotero}\index{Better BibTeX}%
+\texttt{zotero-cite} searches your Zotero libraries from Emacs, as you
+type, and inserts the citation in the syntax of the document: LaTeX, with
+biblatex or natbib; Org; Markdown, as Pandoc reads it; or XML, in TEI. It
+does in Emacs what Zotero's add-in does in a word processor: you look for a
+work and cite it without leaving the text. It has four parts:
+
+\begin{itemize}
+\item the citations: searching, inserting, changing and removing them, and
+  completing the keys while you type (section~\ref{sec:citing});
+\item templates that cite, with the package Tempel
+  (section~\ref{sec:templates});
+\item the \texttt{.bib} file of the document, which is made from Zotero and
+  kept up to date (section~\ref{sec:bib});
+\item references already formatted, one or all, and the way back to Zotero:
+  showing a work there, or opening its PDF (sections~\ref{sec:references}
+  and~\ref{sec:opening}).
+\end{itemize}
+
+\noindent
+I wrote it in December 2026. The citations it leaves in the text are those
+that LaTeX, Org or Pandoc already understand, so the document does not depend
+on this package, nor on Zotero, once it is written.
+
+\begin{center}
+\includegraphics[width=\linewidth]{img/search.png}
+\end{center}
+
+\subsection{How this manual is written}
+
+\index{conventions}\index{keys!notation}%
+Keys are written as Emacs writes them: \key{C-c} is \key{Ctrl+C},
+\key{M-x} is \key{Alt+X}, \key{RET} is \key{Enter}, and \key{C-c b i} means
+\key{Ctrl+C}, then \key{B}, then \key{I}. The commands of the package are
+under a prefix that you choose; this manual uses \key{C-c b}, as in the
+configuration of section~\ref{sec:straight}. \key{C-u} before a key is the
+prefix argument, which here usually means \enquote{ask me more}. Names of
+files, commands, options and functions are in a typewriter font. The menus of
+Zotero are in italics: \menu{Edit\then Settings}. \emph{Point} is the place
+of the cursor, and the \emph{region} is the selected text.
+
+\index{cheatsheet}%
+The cheatsheet \texttt{docs/cheatsheet/zotero-cite-cheatsheet.pdf} has the
+same in two pages, and the \texttt{README.md}, in some more. This manual has
+everything, and an index at the end.
+
+\subsection{Licence}
+
+\index{licence}\index{third-party software}%
+\texttt{zotero-cite} is free software, under the GNU General Public License,
+version 3 or later (GPL-3.0-or-later). Copyright \textcopyright{} 2026
+Nicolás Vaughan. It is distributed in the hope that it will be useful, but
+without any warranty; the full text is in the file \texttt{LICENSE}, or at
+\url{https://www.gnu.org/licenses/}. It works with Zotero (AGPL~3) and Better
+BibTeX (MIT licence), and with Tempel (GPL~3 or later) if it is installed.
+The details, with authors and addresses, are in
+\texttt{docs/THIRD-PARTY.md}.
+
+% ==================================================================
+\section{Installing it}
+\label{sec:install}
+
+\subsection{What it needs}
+\label{sec:needs}
+
+\index{requirements}\index{Emacs, version}\index{Zotero!version}%
+\begin{itemize}
+\item Emacs 31.1 or later. No other package is needed.
+\item Zotero, open in the same computer. It was tested with Zotero 10
+  and~11.
+\item The add-on Better BibTeX in Zotero, which gives each work its citation
+  key and answers the searches. It was tested with version 9.0.
+\item Tempel, only for the templates (section~\ref{sec:templates}).
+\end{itemize}
+
+\noindent
+\index{Vertico}\index{Corfu}%
+With Vertico, or another package that shows the candidates while you type,
+the works appear at once; with the standard minibuffer, they appear with
+\key{TAB}. Corfu does the same for the keys that are completed in the text.
+
+\subsection{Better BibTeX}
+
+\index{Better BibTeX!installing}\index{citation key}%
+Download the \texttt{.xpi} file from
+\url{https://retorque.re/zotero-better-bibtex/}, and in Zotero choose
+\menu{Tools\then Plugins}, the button with the gear, and \menu{Install Plugin
+From File}. After a restart each work has a citation key, such as
+\texttt{Nash1960}. How the keys are made is decided in the settings of Better
+BibTeX; \texttt{zotero-cite} takes them as they are.
+
+\subsection{With straight.el}
+\label{sec:straight}
+
+\index{straight.el}\index{use-package}%
+This is the way I use myself. Put this in your init file:
+
+\begin{verbatim}
+(use-package zotero-cite
+  :straight (:host github :repo "nivaca/zotero-cite")
+  :bind-keymap ("C-c b" . zotero-cite-map)
+  :hook ((LaTeX-mode org-mode markdown-mode nxml-mode)
+         . zotero-cite-mode))
+\end{verbatim}
+
+\noindent
+\index{zotero-cite-map}\index{zotero-cite-mode}%
+The first line with a key gives the prefix of all the commands; any other
+free key will do. The last one turns on \el{zotero-cite-mode} in the
+documents where you cite. The mode is not needed for the commands. It
+adds three things: the completion of the keys
+(section~\ref{sec:completion}), the templates (section~\ref{sec:templates}),
+and the \texttt{.bib} file that is completed on saving
+(section~\ref{sec:bib}).
+
+If you use Emacs's own \LaTeX{} modes and not AUCTeX, write
+\texttt{latex-mode} in the place of \texttt{LaTeX-mode}.
+
+\subsection{By hand}
+
+\index{zip}\index{load-path}%
+Download the \texttt{.zip} of a release, unpack it in a folder of yours, and
+put in the init file:
+
+\begin{verbatim}
+(add-to-list 'load-path "~/path/to/zotero-cite")
+(require 'zotero-cite)
+(keymap-global-set "C-c b" zotero-cite-map)
+(add-hook 'LaTeX-mode-hook #'zotero-cite-mode)
+(add-hook 'org-mode-hook #'zotero-cite-mode)
+\end{verbatim}
+
+\subsection{Checking that it works}
+\label{sec:check}
+
+\index{zotero-cite-check}%
+With Zotero open, press \key{C-c b ?} (\el{zotero-cite-check}). The echo area
+says something like this:
+
+\begin{verbatim}
+Zotero 11.0, Better BibTeX 9.0; libraries: My Library, Seminar;
+syntax here: latex; .bib file: ~/thesis/refs.bib
+\end{verbatim}
+
+\noindent
+If it says something else, see section~\ref{sec:trouble}.
+
+\subsection{Checking the signatures of a release}
+
+\index{signatures}\index{SHA256SUMS}\index{gpg}%
+Every file of a release has its signature beside it (\texttt{FILE.asc}), and
+\texttt{SHA256SUMS}, signed too, lists the SHA-256 sums. With the public key
+of the release, all can be checked at once:
+
+\begin{verbatim}
+$ gpg --import RPM-GPG-KEY-zotero-cite
+$ gpg --verify SHA256SUMS.asc
+$ sha256sum -c --ignore-missing SHA256SUMS
+\end{verbatim}
+
+\noindent
+The key is \texttt{BE6832CD35994948}, and it signs also the tags of the
+versions in git.
+
+\subsection{Updating and removing it}
+
+\index{updating}\index{removing}%
+With straight.el, \key{M-x} \el{straight-pull-package}\texttt{ RET
+zotero-cite}, and restart Emacs. By hand, unpack the new version in the place
+of the old one. To remove it, take its lines out of the init file. Your
+documents and your \texttt{.bib} files stay as they are.
+
+% ==================================================================
+\section{First steps}
+\label{sec:first}
+
+\index{first steps}%
+Open Zotero, and in Emacs a new file, \texttt{paper.tex}, with this:
+
+\begin{verbatim}
+\documentclass{article}
+\usepackage{biblatex}
+\addbibresource{paper.bib}
+\begin{document}
+
+The distinction has been questioned .
+
+\printbibliography
+\end{document}
+\end{verbatim}
+
+\begin{enumerate}
+\item Put the cursor before the full stop and press \key{C-c b i}.
+\item Type a word of the author or the title of some work that you have in
+  Zotero, for example \texttt{quine}. If there are many, add another word:
+  \texttt{quine dogmas}, or \texttt{quine 1951}. Choose the work and press
+  \key{RET}.
+\item Type the pages, \texttt{20-23}, or nothing, and press \key{RET}. The
+  text has now \verb|\cite[20--23]{Quine1951}|.
+\item Press \key{C-c b b}. The file \texttt{paper.bib} is made beside the
+  document, with the entry of that work.
+\item Cite another work and save the document. If \el{zotero-cite-mode} is on,
+  its entry is added to \texttt{paper.bib} by itself.
+\end{enumerate}
+
+\begin{center}
+\includegraphics[width=\linewidth]{img/cited.png}
+\end{center}
+
+\noindent
+The document is ready for LaTeX and Biber. In Org or Markdown the steps are
+the same, and only the first lines change (section~\ref{sec:declare}).
+
+% ==================================================================
+\section{Citing}
+\label{sec:citing}
+
+\subsection{Searching a work}
+\label{sec:search}
+
+\index{searching}\index{zotero-cite-insert}\index{accents}%
+\key{C-c b i} (\el{zotero-cite-insert}) asks for a work. Type any words of
+the author, the title or the year, in any order, or the citation key.
+Capitals and accents do not matter: \texttt{ciceron} finds \emph{Cicerón}. A
+work is shown if it has all the words; the exact key goes first, and then the
+works whose first author begins as what you typed. Each line has the authors
+and the year, the title, and at the right the key, the journal or book, and
+the library.
+
+\index{works, last cited}%
+Before you type anything, the last works cited in this session are offered.
+The words of the journal's or the book's title help to narrow a search, but
+at least one word must be of the author, the title, the year or the key,
+because Zotero does not look for the others.
+
+\subsection{Pages and other places}
+\label{sec:pages}
+
+\index{pages}\index{locators|see{pages}}%
+Then come the pages. Write only the numbers, in Arabic or Roman figures, and
+each syntax gets what it expects:
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+You type & LaTeX & Org and Markdown\\
+\midrule
+\texttt{12} & \texttt{[12]} & \texttt{p. 12}\\
+\texttt{12-15} & \texttt{[12-{}-15]} & \texttt{pp. 12-15}\\
+\texttt{3, 7-9} & \texttt{[3, 7-{}-9]} & \texttt{pp. 3, 7-9}\\
+\texttt{chap. 3} & \texttt{[chap. 3]} & \texttt{chap. 3}\\
+\texttt{1094a1} & \texttt{[1094a1]} & \texttt{1094a1}\\
+\texttt{12, my italics} & \texttt{[12, my italics]} & \texttt{p. 12, my italics}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+What does not begin with page numbers goes as it is, so folios
+(\texttt{fol. 12r}), Bekker numbers and chapters are safe. With nothing
+typed, the citation has no pages. If you never want the question, set
+\el{zotero-cite-ask-pages} to \texttt{nil} (section~\ref{sec:opt-pages}).
+
+\subsection{Several works, and the text before}
+\label{sec:several}
+
+\index{several works}\index{text before}\index{C-u@\key{C-u}}%
+If point is on a citation, or just after it, \key{C-c b i} adds the new work
+to that citation, with its own pages:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Before & After adding \texttt{B}, p.~12\\
+\midrule
+\verb|\cite{A}| & \verb|\cites{A}[12]{B}|\\
+\verb|[cite:@A p. 3]| & \verb|[cite:@A p. 3; @B p. 12]|\\
+\verb|[@A, p. 3]| & \verb|[@A, p. 3; @B, p. 12]|\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\key{C-u C-c b i} asks for all of it at once: in LaTeX, the command; then, for
+each work, the text before (\enquote{see}) and the pages; and it goes on
+asking for works until you finish with an empty one, or choose
+\texttt{[Finish the citation]}.
+
+\subsection{Changing and removing}
+
+\index{zotero-cite-edit}\index{zotero-cite-remove}%
+\key{C-c b e} (\el{zotero-cite-edit}) asks again for the text before and the
+pages of the work at point, with the present ones ready to be changed; empty
+them to take them away. \key{C-c b k} (\el{zotero-cite-remove}) takes the work
+at point out of its citation, and if it was the only one, deletes the
+citation. In a citation of several works, put the cursor on the key of the
+one you mean. In XML these two do not work: change the text itself.
+
+\subsection{With Zotero's own window}
+\label{sec:pick}
+
+\index{zotero-cite-pick}\index{citation window of Zotero}%
+\key{C-c b p} (\el{zotero-cite-pick}) opens the window that Zotero shows in a
+word processor. Search there, and choose a work with \key{Enter}:
+
+\begin{center}
+\includegraphics[width=0.85\linewidth]{img/pick-search.png}
+\end{center}
+
+\noindent
+Then type the pages, and look for more works if you want. \key{Enter}, with
+nothing left to choose, accepts the citation:
+
+\begin{center}
+\includegraphics[width=0.85\linewidth]{img/pick-pages.png}
+\end{center}
+
+\noindent
+The citation goes where point was when you called the command, in the syntax
+of the document; you can go on using Emacs meanwhile. The formatted text
+below the works is only Zotero's preview.
+
+\index{zotero-cite-insert-selected}%
+If the works are already selected in Zotero's main window, \key{C-c b s}
+(\el{zotero-cite-insert-selected}) cites them. With only one, it asks for the
+pages.
+
+\subsection{Completing the keys in the text}
+\label{sec:completion}
+
+\index{completion-at-point}\index{completing keys}%
+With \el{zotero-cite-mode} on, \key{C-M-i} (\el{completion-at-point}) completes
+the key inside a citation: after \verb|\cite{|, after \texttt{[cite:@}, or
+after \texttt{@} in Markdown. With Corfu and its automatic mode, it comes as
+you type. What you have typed is searched as in section~\ref{sec:search}, so
+that \verb|\cite{aquinas| offers also the works with that word in the title:
+
+\begin{center}
+\includegraphics[width=\linewidth]{img/complete.png}
+\end{center}
+
+\noindent
+At least two letters are needed. If Zotero is closed, nothing is offered and
+nothing is said, and the other completions of the buffer go on.
+
+% ==================================================================
+\section{The syntaxes}
+\label{sec:syntaxes}
+
+\index{syntax}%
+The major mode of the buffer decides the syntax:
+
+\begin{center}
+\begin{tabular}{@{}>{\raggedright}p{0.36\textwidth}p{0.56\textwidth}@{}}
+\toprule
+Mode & A citation with text before and pages\\
+\midrule
+\texttt{LaTeX-mode}, \texttt{latex-mode} & \verb|\cite[see][12--15]{Nash1960}|\\
+\texttt{org-mode} & \verb|[cite:see @Nash1960 pp. 12-15]|\\
+\texttt{nxml-mode}, \texttt{sgml-mode} & \verb|<bibl>see <ref target="#Nash1960">|\ldots\\
+any other & \verb|[see @Nash1960, pp. 12-15]|\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+To use another one, set \el{zotero-cite-syntax} (section~\ref{sec:opt-syntax}).
+
+\subsection{LaTeX}
+\label{sec:latex}
+
+\index{LaTeX}\index{biblatex}\index{natbib}\index{cite (LaTeX command)}%
+The command of a new citation is \lcmd{cite}, or \lcmd{citep} if the document
+loads natbib. \el{zotero-cite-latex-command} sets another one, for all your
+documents or for one of them (section~\ref{sec:opt-latex}).
+
+When several works have pages of their own, biblatex needs the plural of the
+command, and it is written so: \verb|\cites[3]{A}[12]{B}|. natbib has no
+plurals, and gets one command after another. If the document has neither
+biblatex nor natbib, avoid pages in a citation of several works: plain LaTeX
+does not know \lcmd{cites}.
+
+A citation with any other command that has \texttt{cite} in its name
+(\lcmd{footcite}, \lcmd{textcite}, \lcmd{citeauthor}) is read and changed too, and
+keeps its command.
+
+\subsection{Org}
+
+\index{Org}%
+The citations are those of Org itself, since its version 9.5. A style is kept
+when a citation is changed (\texttt{[cite/t:@Nash1960]}). The characters
+\texttt{[}, \texttt{]}, \texttt{;} and \texttt{@} cannot be in the text before
+nor in the pages, because Org gives them a meaning there; the command says so
+and writes nothing.
+
+\subsection{Markdown}
+
+\index{Markdown}\index{Pandoc}%
+The citations are those of Pandoc. A key with characters that Pandoc would
+not read goes between braces, \verb|@{Kant:1992a.}|. A key in the text,
+without brackets (\enquote{as @Nash1960 says}), is recognised for the
+\texttt{.bib} file and for opening the work, but its pages cannot be changed
+with \key{C-c b e}. The same four characters as in Org are refused.
+
+\subsection{XML}
+\label{sec:xml}
+
+\index{XML}\index{TEI}\index{xml:id}\index{citedRange}%
+A citation in XML follows a template, which by default is for TEI:
+
+\begin{verbatim}
+<bibl>{%b }<ref target="#%i">%a %y</ref>{, %c}</bibl>
+\end{verbatim}
+
+\noindent
+and gives, for example (in one line):
+
+\begin{verbatim}
+<bibl>see <ref target="#Nash1960">Nash 1960</ref>,
+<citedRange unit="page" from="12" to="15">12-15</citedRange></bibl>
+\end{verbatim}
+
+\noindent
+A part between braces is left out when one of its fields is empty. The fields
+are:
+
+\begin{center}
+\begin{tabular}{@{}lp{0.8\textwidth}@{}}
+\toprule
+Field & What it is\\
+\midrule
+\texttt{\%k} & the citation key\\
+\texttt{\%i} & the key, made a valid \texttt{xml:id}\\
+\texttt{\%a} & the authors, short: \emph{Nash}, \emph{Nash \& Lohr}, \emph{Nash et al.}\\
+\texttt{\%y} & the year\\
+\texttt{\%t} & the title\\
+\texttt{\%b} & the text before\\
+\texttt{\%p} & the pages, or what was typed in their place\\
+\texttt{\%c} & the same, inside a \texttt{<citedRange>}\\
+\texttt{\%u} & the address of the work in zotero.org\\
+\texttt{\%\%} & a percent sign\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\index{keys that are not an xml:id}%
+A citation key may have characters that an \texttt{xml:id} cannot have. They
+become \texttt{\_}: \texttt{Kant:1992} gives \texttt{Kant\_1992}. The
+bibliography that \key{C-c b l} inserts makes the same change, so the
+citations point to it (section~\ref{sec:references}).
+
+\subsection{Dates}
+
+\index{dates}%
+In the list of works and in XML, the dates of Zotero 11 are written whole:
+\texttt{1995–1996}, \texttt{ca. 1995}, \texttt{429 BC}, or the exact text of a
+date that is between quotation marks in Zotero.
+
+% ==================================================================
+\section{Templates that cite}
+\label{sec:templates}
+
+\index{Tempel}\index{templates}%
+Tempel is a small package of templates by Daniel Mendler. If it is installed,
+and \el{zotero-cite-mode} is on, a template can cite.
+
+\subsection{The ready ones}
+
+\index{zotero-cite-insert-template}\index{ztext}\index{zfoot}\index{zname}\index{zquote}%
+\key{C-c b t} (\el{zotero-cite-insert-template}) offers the templates that
+cite, asks for the work and the pages, and inserts the one chosen. Four come
+with the package:
+
+\begin{center}
+\begin{tabular}{@{}lp{0.27\textwidth}p{0.52\textwidth}@{}}
+\toprule
+Name & Syntaxes & What it writes\\
+\midrule
+\texttt{ztext} & LaTeX, Org, Markdown & a citation in the text: \lcmd{textcite},
+  \texttt{[cite/t:\ldots]}, \texttt{@key}\\
+\texttt{zfoot} & LaTeX, XML & a citation in a footnote\\
+\texttt{zname} & LaTeX & only the author, \lcmd{citeauthor}\\
+\texttt{zquote} & all & a quotation and its citation\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\index{quotation}\index{region}%
+With \texttt{zquote}, select the quotation first. In a TEI document, the
+selected phrase goes inside a \texttt{<cit>}:
+
+\begin{center}
+\includegraphics[width=\linewidth]{img/quote.png}
+\end{center}
+
+\subsection{Your own}
+\label{sec:own-templates}
+
+\index{tempel-path}\index{zotero (Tempel element)}%
+In your templates file (the one of \el{tempel-path}), use the element
+\texttt{(zotero FIELD)}:
+
+\begin{verbatim}
+latex-mode
+
+(see "\\footnote{See " (zotero authors) ", "
+     (zotero title) (zotero pages ", ") ".}")
+
+nxml-mode
+
+(mybibl "<bibl><ref target=\"#" (zotero id) "\"/>"
+        (zotero range) "</bibl>")
+\end{verbatim}
+
+\noindent
+The work is asked once in each template, and so are its pages, if some
+element needs them. These are the fields:
+
+\begin{center}
+\begin{tabular}{@{}lp{0.68\textwidth}@{}}
+\toprule
+Field & What it puts\\
+\midrule
+\texttt{cite} & the whole citation, as \key{C-c b i} writes it\\
+\texttt{key} & the citation key\\
+\texttt{pages} & the pages, or what was typed in their place\\
+\texttt{authors}, \texttt{year}, \texttt{title} & the short authors, the year, the title\\
+\texttt{reference} & the formatted reference (section~\ref{sec:references})\\
+\texttt{id} & the key, made a valid \texttt{xml:id}\\
+\texttt{range} & the pages inside a \texttt{<citedRange>}\\
+\texttt{link} & the \texttt{zotero://} link of the work\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Any other name is looked for among the data of the work, with the names of
+CSL: \texttt{publisher}, \texttt{DOI}, \texttt{container-title} (the journal
+or the book). With two strings after it, as in \texttt{(zotero pages "["
+"]")}, these go around the field, and disappear with it when it is empty.
+What the syntax reserves, such as \texttt{\&} in LaTeX, is escaped.
+
+\subsection{By name}
+
+\index{tempel-expand}%
+These templates expand by name too, as any other of Tempel: type
+\texttt{zquote} and call \el{tempel-expand}. The questions come then when part
+of the text is already written, so if you cancel, undo to take it away.
+\key{C-c b t} asks first, and leaves nothing behind.
+
+\subsection{A template for every citation}
+
+\index{zotero-cite-insert-with}%
+To have \key{C-c b i} write each new citation with a template of yours, name
+it in \el{zotero-cite-insert-with}, for each syntax:
+
+\begin{verbatim}
+(setopt zotero-cite-insert-with '((xml . mybibl)))
+\end{verbatim}
+
+% ==================================================================
+\section{The \texttt{.bib} file}
+\label{sec:bib}
+
+\subsection{Declaring it}
+\label{sec:declare}
+
+\index{bib file@\texttt{.bib} file}\index{addbibresource}\index{bibliography (declaration)}%
+The document says which one is its \texttt{.bib} file, in its own way:
+
+\begin{center}
+\begin{tabular}{@{}lp{0.46\textwidth}l@{}}
+\toprule
+Syntax & Declaration & Entries for\\
+\midrule
+LaTeX, biblatex & \verb|\addbibresource{refs.bib}| & BibLaTeX\\
+LaTeX, BibTeX & \verb|\bibliography{refs}| & BibTeX\\
+Org & \verb|#+bibliography: refs.bib| & BibLaTeX\\
+Markdown (YAML) & \texttt{bibliography: refs.bib} & BibLaTeX\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\index{TeX-master}\index{chapters}%
+If there are several, the first one is used. In a chapter of a longer LaTeX
+work, the file is the one that the master document declares, through AUCTeX's
+\el{TeX-master}.
+
+\subsection{Bringing the entries}
+
+\index{zotero-cite-update-bib}%
+\key{C-c b b} (\el{zotero-cite-update-bib}) brings from Zotero the entries of
+all the works cited in the document, also those of \lcmd{nocite}, and says how
+many are new and which keys are not in Zotero. If the document declares no
+file, it asks for one; you must then add the declaration.
+
+What happens with the file depends on who made it:
+
+\begin{description}
+\item[A file made by this command] has a first line that says so. It is
+  written again each time, with fresh entries from Zotero, and keeps the
+  others that it had, because other chapters may cite them. With \key{C-u} it
+  keeps only what this document cites. An entry that is no longer in Zotero is
+  kept as it was. Do not change this file by hand: the changes are lost.
+\item[Any other \texttt{.bib} file] is never written again. The entries it
+  lacks are added at its end, and only when you use the command.
+\end{description}
+
+\subsection{On saving}
+
+\index{saving}\index{zotero-cite-update-on-save}%
+With \el{zotero-cite-mode} on, saving the document adds to the file the works
+cited since the last time. This is done only with a file made by the command,
+and only if some entry is missing. If Zotero is closed, the document is saved
+all the same, and a message says that the file was not updated. In XML it is
+not done.
+
+\subsection{The same key in two libraries}
+
+\index{libraries!same key in two}%
+A key can exist in two libraries, for two different works. The file notes the
+library of each entry in a comment, \texttt{\% Zotero library: Seminar}, so
+the work that you chose is not mistaken for the other in a later session.
+
+% ==================================================================
+\section{Formatted references}
+\label{sec:references}
+
+\index{references, formatted}\index{zotero-cite-insert-reference}\index{CSL}%
+\key{C-c b r} (\el{zotero-cite-insert-reference}) asks for a work and inserts
+its whole reference, formatted by Zotero, with the italics in the syntax of
+the document:
+
+\begin{verbatim}
+Nash. \emph{Giles of Rome: A Pupil of Aquinas}.     (LaTeX)
+Nash. /Giles of Rome: A Pupil of Aquinas/.          (Org)
+Nash. *Giles of Rome: A Pupil of Aquinas*.          (Markdown)
+\end{verbatim}
+
+\noindent
+The style is that of \el{zotero-cite-style}, a CSL style that must be
+installed in Zotero; with \key{C-u}, the command asks for another one.
+
+\index{zotero-cite-insert-bibliography}\index{listBibl}%
+\key{C-c b l} (\el{zotero-cite-insert-bibliography}) inserts the references of
+all the works cited in the document, in alphabetical order. In XML they make a
+\texttt{<listBibl>}, where each \texttt{<bibl>} has the \texttt{xml:id} that
+the citations point to. It is a text like any other: if you cite more works,
+delete it and insert it again.
+
+\index{numeric styles}\index{language of the references}%
+Each reference is formatted on its own, so the numeric styles lose their
+numbers. The language is that of Zotero, unless \el{zotero-cite-locale} says
+another one. For LaTeX, Org and Pandoc the usual way is still their own
+bibliography, made from the \texttt{.bib} file.
+
+% ==================================================================
+\section{From the text to Zotero}
+\label{sec:opening}
+
+\index{zotero-cite-show}\index{zotero-cite-open}\index{PDF}%
+With point on a citation, \key{C-c b z} (\el{zotero-cite-show}) shows the work
+in Zotero, and \key{C-c b o} (\el{zotero-cite-open}) opens its PDF. If point is
+not on a citation, both ask for a work. When a work has several PDFs, you
+choose one; if it has none, its other files are used, and a work without files
+is shown in Zotero.
+
+\index{zotero-cite-open-in}%
+The PDF opens in Zotero, or in Emacs if \el{zotero-cite-open-in} is
+\texttt{emacs}, for example with \texttt{pdf-tools}.
+
+\index{libraries!of a group}\index{group libraries}%
+For the PDFs of a group library, Zotero must allow it: in its settings, under
+\menu{Advanced}, \menu{Allow other applications on this computer to
+communicate with Zotero}. Without it, the work is shown in Zotero. The PDFs of
+your own library open either way.
+
+% ==================================================================
+\section{All the options}
+\label{sec:options}
+
+\index{options}\index{setopt}\index{customize}%
+\key{M-x} \texttt{customize-group RET zotero-cite} shows them all. In the init
+file they are set with \texttt{setopt}, or in the \texttt{:custom} of
+\texttt{use-package}:
+
+\begin{verbatim}
+(use-package zotero-cite
+  ...
+  :custom
+  (zotero-cite-libraries '("My Library" "Seminar"))
+  (zotero-cite-latex-command "autocite"))
+\end{verbatim}
+
+\noindent
+\index{file-local variables}%
+Some can be set for one document, as local variables at its end:
+
+\begin{verbatim}
+%%% Local Variables:
+%%% zotero-cite-latex-command: "footcite"
+%%% End:
+\end{verbatim}
+
+\noindent
+Emacs accepts without asking \el{zotero-cite-syntax},
+\el{zotero-cite-latex-command}, \el{zotero-cite-xml-template},
+\el{zotero-cite-style} and \el{zotero-cite-locale}. For the others it asks
+first, since a document may come from another person.
+
+\subsection{\texttt{zotero-cite-libraries}}
+\label{sec:opt-libraries}
+\index{zotero-cite-libraries}%
+The names of the libraries to use, the preferred one first. By default,
+\texttt{nil}, all of them. Your own is usually called \texttt{"My Library"},
+and the others are your groups. When a key exists in several, the first
+library wins, unless you chose the work from another one.
+
+\subsection{\texttt{zotero-cite-ask-pages}}
+\label{sec:opt-pages}
+\index{zotero-cite-ask-pages}%
+Whether to ask for the pages. By default, \texttt{t}. With \texttt{nil},
+\key{C-u C-c b i} still asks for them.
+
+\subsection{\texttt{zotero-cite-syntax}}
+\label{sec:opt-syntax}
+\index{zotero-cite-syntax}%
+The syntax to use, whatever the mode: \texttt{latex}, \texttt{org},
+\texttt{markdown} or \texttt{xml}. By default, \texttt{nil}, that of the mode.
+It has a value for each buffer.
+
+\subsection{\texttt{zotero-cite-latex-command}}
+\label{sec:opt-latex}
+\index{zotero-cite-latex-command}%
+The LaTeX command of new citations, without the backslash, such as
+\texttt{"autocite"}. By default, \texttt{nil}: \lcmd{citep} if the document
+loads natbib, and \lcmd{cite} otherwise.
+
+\subsection{\texttt{zotero-cite-latex-commands}}
+\index{zotero-cite-latex-commands}%
+The list of commands that \key{C-u C-c b i} offers in LaTeX. Another one can
+always be typed.
+
+\subsection{\texttt{zotero-cite-xml-template}}
+\index{zotero-cite-xml-template}%
+How a citation is written in XML; its fields are in section~\ref{sec:xml}.
+
+\subsection{\texttt{zotero-cite-xml-key-regexp}}
+\index{zotero-cite-xml-key-regexp}%
+The regular expression that finds the citations of an XML document; its first
+group is the key. By default it takes every \texttt{target="\#\ldots"}. Change
+it if your template writes the key in another way. What it finds that is not a
+work of Zotero is ignored.
+
+\subsection{\texttt{zotero-cite-templates}}
+\index{zotero-cite-templates}%
+The ready templates of section~\ref{sec:templates}, for each syntax, written
+as in Tempel's file. A template of yours with the same name goes first.
+
+\subsection{\texttt{zotero-cite-insert-with}}
+\index{zotero-cite-insert-with}%
+The template that \key{C-c b i} uses for new citations, for each syntax. By
+default, none.
+
+\subsection{\texttt{zotero-cite-bib-file}}
+\label{sec:opt-bib}
+\index{zotero-cite-bib-file}%
+The \texttt{.bib} file of the document, relative to its folder, instead of the
+one that it declares. It has a value for each buffer. In LaTeX its entries are
+for BibTeX if the command of the citations is \lcmd{cite} or \lcmd{citep}, and for
+BibLaTeX with any other.
+
+\subsection{\texttt{zotero-cite-update-on-save}}
+\index{zotero-cite-update-on-save}%
+Whether \el{zotero-cite-mode} completes the \texttt{.bib} file on saving. By
+default, \texttt{t}.
+
+\subsection{\texttt{zotero-cite-style}}
+\index{zotero-cite-style}%
+The CSL style of the formatted references: the name of its file without
+\texttt{.csl}, or its whole identifier. By default,
+\texttt{"chicago-author-date"}.
+
+\subsection{\texttt{zotero-cite-locale}}
+\index{zotero-cite-locale}%
+The language of the formatted references, such as \texttt{"en-US"}. By
+default, \texttt{nil}, the one that the style or Zotero chooses.
+
+\subsection{\texttt{zotero-cite-open-in}}
+\index{zotero-cite-open-in}%
+Where the PDFs are opened: \texttt{zotero}, the default, or \texttt{emacs}.
+
+\subsection{\texttt{zotero-cite-program}}
+\index{zotero-cite-program}%
+The program that opens the \texttt{zotero://} links, called as
+\texttt{PROGRAM -url LINK}. By default, \texttt{nil}: \texttt{zotero}, if it is
+in the path, or whatever the system uses to open links. Set it if Zotero was
+unpacked in a folder of yours.
+
+\subsection{\texttt{zotero-cite-port}}
+\index{zotero-cite-port}%
+The port where Zotero listens. By default, 23119, which is Zotero's own.
+
+\subsection{\texttt{zotero-cite-timeout}}
+\index{zotero-cite-timeout}%
+How many seconds to wait for an answer from Zotero. By default, 10. A very
+large library, or a computer that is busy, may need more.
+
+\subsection{The faces}
+\index{faces}\index{zotero-cite-author}\index{zotero-cite-details}%
+\el{zotero-cite-author} is the face of the authors and the year in the list of
+works, and \el{zotero-cite-details}, that of the key, the journal and the
+library at the right.
+
+% ==================================================================
+\section{Keys}
+\label{sec:keys}
+
+\index{keys!table}%
+After the prefix, \key{C-c b} in this manual:
+
+\begin{center}
+\begin{tabular}{@{}lp{0.38\textwidth}p{0.46\textwidth}@{}}
+\toprule
+Key & Command & What it does\\
+\midrule
+\key{i} & \el{zotero-cite-insert} & searches a work and cites it; \key{C-u} asks for everything\\
+\key{e} & \el{zotero-cite-edit} & changes the pages and the text before\\
+\key{k} & \el{zotero-cite-remove} & takes the work out of its citation\\
+\key{p} & \el{zotero-cite-pick} & cites with Zotero's own window\\
+\key{s} & \el{zotero-cite-insert-selected} & cites what is selected in Zotero\\
+\key{t} & \el{zotero-cite-insert-template} & cites with a template of Tempel\\
+\key{r} & \el{zotero-cite-insert-reference} & inserts a formatted reference; \key{C-u} asks for the style\\
+\key{l} & \el{zotero-cite-insert-bibliography} & inserts those of all the works cited\\
+\key{b} & \el{zotero-cite-update-bib} & updates the \texttt{.bib} file; \key{C-u} leaves only what is cited here\\
+\key{o} & \el{zotero-cite-open} & opens the PDF\\
+\key{z} & \el{zotero-cite-show} & shows the work in Zotero\\
+\key{?} & \el{zotero-cite-check} & checks the connection\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Each command can also be called by its name with \key{M-x}, or have a key of
+its own: \verb|(keymap-global-set "C-c z" #'zotero-cite-insert)|.
+
+% ==================================================================
+\section{What it reads and what it writes}
+\label{sec:safety}
+
+\index{privacy}\index{security}\index{Zotero!only read}%
+The package only talks to Zotero, in this computer, at the address
+\texttt{127.0.0.1}; it never uses the internet. Your libraries are only read:
+it can call just six functions of Better BibTeX, all of them for reading, and
+refuses any other. It writes only in the document and in its \texttt{.bib}
+file. If you open a PDF in Zotero, Zotero itself remembers the page.
+
+\index{documents of others}%
+A document can come from another person, and in a group library any member can
+write a title or a key. For this reason:
+
+\begin{itemize}
+\item a \texttt{.bib} file that the document declares in another computer
+  (\texttt{/ssh:\ldots}) is refused, unless the document is there too. To use
+  one, set \el{zotero-cite-bib-file};
+\item only regular files are read as \texttt{.bib}, or opened in Emacs;
+\item the text of the works is escaped in each syntax. In Org, which has no
+  escape character, an invisible one is put where a link, code or a macro
+  would begin; you may see it in a title such as \texttt{word:word} if you
+  move the cursor over it;
+\item a key that would close the citation is refused.
+\end{itemize}
+
+\noindent
+\index{shared computer}%
+On a computer that several people use at the same time, any of them can listen
+on Zotero's port before Zotero starts, and would then get your searches and
+answer them. Zotero has no password there, so open it before searching.
+
+% ==================================================================
+\section{When something goes wrong}
+\label{sec:trouble}
+
+\index{problems}\index{error messages}%
+\begin{description}
+\item[\normalfont\enquote{\texttt{Zotero does not answer (port 23119); is it
+  running?}}] Open Zotero. If it is open, check that its port is the one of
+  \el{zotero-cite-port}.
+\item[\normalfont\enquote{\texttt{Zotero is running, but without the Better
+  BibTeX add-on}}] Install the add-on, or turn it on in Zotero, and restart
+  Zotero (section~\ref{sec:needs}).
+\item[\normalfont\enquote{\texttt{Zotero did not answer in 10 seconds}}] Zotero
+  may be starting or synchronising: try again. If it happens often, raise
+  \el{zotero-cite-timeout}.
+\item[\normalfont\enquote{\texttt{None of `zotero-cite-libraries' is in
+  Zotero}}] The message gives the names that there are. Write them exactly
+  so.
+\item[A work does not appear] Look for it with one word, of the author or the
+  title. The words of the journal are not enough alone
+  (section~\ref{sec:search}). Check also \el{zotero-cite-libraries}.
+\item[The works appear only with \key{TAB}] This is how the standard
+  minibuffer works. Vertico shows them as you type.
+\item[\normalfont\enquote{\texttt{There is no citation at point}}] Put the
+  cursor on the citation, or just after it. A key without brackets in Markdown
+  is not enough to change its pages.
+\item[\normalfont\enquote{\texttt{The character “;” cannot be used inside a
+  citation here}}] Org and Pandoc would read it as the end of the work. Write
+  the text in another way.
+\item[\normalfont\enquote{\texttt{The key “\ldots” has characters that cannot
+  go in a citation here}}] Change the citation key of that work in Zotero.
+\item[\normalfont\enquote{\texttt{not in Zotero: \ldots}}] These keys are cited
+  but no work has them. Perhaps the key was changed in Zotero, or it is
+  mistyped, or its library is not in \el{zotero-cite-libraries}.
+\item[\normalfont\enquote{\texttt{refs.bib has unsaved changes}}] The file is
+  open in another buffer. Save it or discard the changes, and try again.
+\item[\normalfont\enquote{\texttt{Only .bib files can be made}}] The document
+  declares a file of another kind, such as CSL JSON. The package does not make
+  them.
+\item[\normalfont\enquote{\texttt{The document declares a file in another
+  computer}}] See section~\ref{sec:safety}.
+\item[LaTeX does not know \lcmd{cites}] The document has no biblatex
+  (section~\ref{sec:latex}).
+\item[Biber or BibTeX complains about the entries] They are of the other kind:
+  the declaration decides which one is made (section~\ref{sec:declare}).
+\item[\normalfont\enquote{\texttt{Zotero gave no reference; is the style
+  “\ldots” installed?}}] Install the style in Zotero, in its settings, under
+  \menu{Cite}, or correct \el{zotero-cite-style}.
+\item[\normalfont\enquote{\texttt{Tempel is not installed}}] The templates need
+  it; all the rest works without it.
+\item[\normalfont\enquote{\texttt{Zotero does not tell the files of groups}}]
+  Allow it in Zotero's settings (section~\ref{sec:opening}).
+\end{description}
+
+\noindent
+Two more things to know. The citations are not linked to Zotero, as those of a
+word processor are: if you change the key of a work in Zotero, the documents
+that cite it must be changed too. And in macOS and Windows the package should
+work, but it has been tested only in Linux.
+
+Problems and wishes can be written as issues on GitHub (the address is on the
+first page), or sent to
+\href{mailto:nicolasvaughan@proton.me}{\texttt{nicolasvaughan@proton.me}}.
+
+\printindex
+
+\end{document}
+
+% ===============================================
+%%% Local Variables:
+%%% mode: latex
+%%% lsp-ltex-plus-language: "en-GB"
+%%% TeX-master: t
+%%% End:
