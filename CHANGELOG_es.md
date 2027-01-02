@@ -5,7 +5,7 @@ Los cambios notables de zotero-cite. Las versiones están en
 
 ## 0.2.7 — 2027-01-01
 
-- La documentación, revisada en español y en inglés: redacción más llana, y
+- La documentación, revisada en español y en inglés: redacción más sucinta, y
   comillas “ ” en español.
 - Los documentos en español tratan de usted a quien los lee.
 - Cada versión se deposita también en Zenodo, con un DOI (`tools/zenodo.py`,
