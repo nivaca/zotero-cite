@@ -2,7 +2,7 @@
 
 *(English: [README.md](README.md))*
 
-Busca en tus bibliotecas de Zotero desde Emacs, mientras escribes, e inserta
+Busca en las bibliotecas de Zotero desde Emacs, mientras se escribe, e inserta
 la cita en la sintaxis del documento: LaTeX (biblatex o natbib), Org,
 Markdown (Pandoc) o XML (TEI). También inserta referencias con formato,
 mantiene al día el archivo `.bib` del documento y abre en Zotero las obras
@@ -12,14 +12,13 @@ citadas.
 con sus claves, revistas y bibliotecas](docs/img/search.png)
 
 Hay un [manual del usuario](docs/MANUAL_es.pdf), completo y con índice
-alfabético, y una
-[hoja de referencia](docs/cheatsheet/zotero-cite-cheatsheet_es.pdf) de dos
-páginas.
+alfabético, y una [hoja de
+referencia](docs/cheatsheet/zotero-cite-cheatsheet_es.pdf) de dos páginas.
 
 ## Qué necesita
 
 - Emacs 31.1 o posterior. No depende de ningún otro paquete; con Vertico los
-  resultados aparecen mientras escribes, y con el minibuffer normal, al
+  resultados aparecen mientras se escribe, y con el minibuffer normal, al
   pulsar `TAB`.
 - [Tempel](https://github.com/minad/tempel), solo para las plantillas.
 - Zotero, abierto en el mismo computador, con el complemento
@@ -27,11 +26,11 @@ páginas.
   cada obra su clave de cita y responde a las búsquedas. Está probado con
   Zotero 10 y 11 y Better BibTeX 9.0.
 
-El paquete solo habla con Zotero, en `127.0.0.1`, y nunca cambia nada en tus
+El paquete solo habla con Zotero, en `127.0.0.1`, y nunca cambia nada en las
 bibliotecas. Sus mensajes están en inglés.
 
-En un computador que varias personas usan a la vez, cualquiera de ellas puede
-ocupar ese puerto antes de que arranque Zotero; recibiría entonces tus
+En un computador que varias personas usan a la vez, cualquiera de ellas
+puede ocupar ese puerto antes de que arranque Zotero; recibiría entonces las
 búsquedas y las respondería. Zotero no pide ahí ninguna contraseña, así que
 conviene abrirlo antes de buscar; `C-c b ?` dice si Zotero y Better BibTeX
 responden.
@@ -61,8 +60,8 @@ bibliotecas hay y qué archivo `.bib` usa el documento.
 
 ## Comandos
 
-Las teclas son las de `zotero-cite-map`, después del prefijo que hayas
-elegido.
+Las teclas son las de `zotero-cite-map`, después del prefijo que
+se haya elegido.
 
 | Tecla | Comando | Qué hace |
 |---|---|---|
@@ -81,8 +80,8 @@ elegido.
 
 ### Citar
 
-Escribe palabras del autor, del título o del año, en cualquier orden y sin
-tildes si quieres, o la clave de la cita. Antes de que escribas nada aparecen
+Escriba palabras del autor, del título o del año, en cualquier orden y sin
+tildes si quiere, o la clave de la cita. Antes de que escriba nada aparecen
 las últimas obras citadas.
 
 Luego vienen las páginas. Basta con los números, `12` o `12-15`, y cada
@@ -98,7 +97,7 @@ Si el cursor está en una cita, o justo después, la obra nueva se suma a ella:
 `\cite[3]{A}` se convierte en `\cites[3]{A}[12]{B}`.
 
 Con `C-u`, el comando pregunta además por el texto previo (“véase”), sigue
-pidiendo obras hasta que termines y, en LaTeX, pregunta qué comando usar.
+pidiendo obras hasta que usted termine y, en LaTeX, pregunta qué comando usar.
 
 | Sintaxis | Ejemplo |
 |---|---|
@@ -118,13 +117,14 @@ documentación (`C-h v`). Las citas en XML se corrigen a mano, en el texto.
 
 ### Con la ventana de Zotero
 
-Si prefieres la ventana de citas que Zotero muestra en un procesador de texto,
-`zotero-cite-pick` (`p`) la abre. Busca en ella y elige una obra con Intro:
+Si prefiere la ventana de citas que Zotero muestra en un procesador de
+texto, `zotero-cite-pick` (`p`) la abre. Busque en ella y elija una obra con
+Intro:
 
 ![La ventana de citas de Zotero, con dos obras encontradas con “quine”](docs/img/pick-search.png)
 
-Después escribe las páginas, y busca más obras si quieres. Cuando ya no queda
-nada por elegir, Intro acepta la cita:
+Después escriba las páginas, y busque más obras si quiere. Cuando ya no
+queda nada por elegir, Intro acepta la cita:
 
 ![La misma ventana, con la obra elegida y sus páginas](docs/img/pick-pages.png)
 
@@ -134,12 +134,12 @@ que aparece debajo de las obras es solo la vista previa de Zotero.
 
 ### Completar las claves
 
-Con `zotero-cite-mode` activo, `completion-at-point` (`C-M-i`, o a medida que
-escribes, con Corfu) completa la clave dentro de una cita: después de
+Con `zotero-cite-mode` activo, `completion-at-point` (`C-M-i`, o a
+medida que se escribe, con Corfu) completa la clave dentro de una cita: después de
 `\cite{`, de `[cite:@` o de `@`. La búsqueda es la misma de antes, así que
-`\cite{aquinas` ofrece también las obras que tienen esa palabra en el título.
-Si Zotero está cerrado no ofrece nada, y siguen las demás formas de completar
-del buffer.
+`\cite{aquinas` ofrece también las obras que tienen esa palabra en el
+título. Si Zotero está cerrado no ofrece nada, y siguen las demás formas de
+completar del buffer.
 
 ![Dentro de \cite{aquinas}, una lista con las dos obras que tienen esa palabra
 en el título](docs/img/complete.png)
@@ -148,7 +148,7 @@ en el título](docs/img/complete.png)
 
 Si [Tempel](https://github.com/minad/tempel) está instalado y
 `zotero-cite-mode` activo, una plantilla puede citar con el elemento
-`(zotero CAMPO)`. Por ejemplo, en tu propio archivo de plantillas:
+`(zotero CAMPO)`. Por ejemplo, en el archivo de plantillas propio:
 
 ```elisp
 latex-mode
@@ -178,8 +178,9 @@ Cualquier otro nombre se busca entre los datos de la obra: `publisher`,
 `(zotero pages "[" "]")`, estas rodean el campo y desaparecen con él cuando
 está vacío. Lo que la sintaxis reserva (`&` en LaTeX o en XML) se escapa.
 
-`zotero-cite-insert-template` (`t`) ofrece todas las plantillas que citan: las
-tuyas y las que siguen, que se pueden cambiar en `zotero-cite-templates`.
+`zotero-cite-insert-template` (`t`) ofrece todas las plantillas que citan:
+las propias y las que siguen, que se pueden cambiar en
+`zotero-cite-templates`.
 
 | Plantilla | Sintaxis | Qué escribe |
 |---|---|---|
@@ -198,11 +199,12 @@ Con `zquote`, una frase seleccionada en un archivo TEI…
 
 ![La misma frase dentro de cit y quote, seguida del bibl](docs/img/quote.png)
 
-También se expanden por su nombre, como cualquier plantilla de Tempel. En ese
-caso las preguntas llegan cuando parte del texto ya está escrita: si cancelas,
-deshaz para quitarla. `zotero-cite-insert-template` pregunta antes.
+También se expanden por su nombre, como cualquier plantilla de Tempel. En
+ese caso las preguntas llegan cuando parte del texto ya está escrita: si
+cancela, deshaga para quitarla. `zotero-cite-insert-template` pregunta
+antes.
 
-Para que todas las citas nuevas salgan con una plantilla tuya, ponla en
+Para que todas las citas nuevas salgan con una plantilla propia, póngala en
 `zotero-cite-insert-with`:
 
 ```elisp
@@ -212,10 +214,10 @@ Para que todas las citas nuevas salgan con una plantilla tuya, ponla en
 ### El archivo `.bib`
 
 `zotero-cite-update-bib` busca el archivo que declara el documento
-(`\addbibresource`, `\bibliography`, `#+bibliography:` o `bibliography:` en el
-encabezado YAML; en un capítulo, por medio de `TeX-master`, de AUCTeX) y trae
-a él las obras citadas. Si el documento no declara ninguno, pregunta cuál
-usar; la declaración tienes que añadirla tú.
+(`\addbibresource`, `\bibliography`, `#+bibliography:` o `bibliography:` en
+el encabezado YAML; en un capítulo, por medio de `TeX-master`, de AUCTeX) y
+trae a él las obras citadas. Si el documento no declara ninguno, pregunta
+cuál usar; la declaración la tiene que añadir usted.
 
 Lo que pasa con el archivo depende de quién lo hizo:
 
@@ -224,22 +226,22 @@ Lo que pasa con el archivo depende de quién lo hizo:
   conserva las que otros capítulos puedan citar. Con `C-u` deja solo las que
   cita este documento. Con `zotero-cite-mode` activo, al guardar el documento
   se añaden las obras citadas desde la última vez.
-- **Cualquier otro archivo `.bib`** no se reescribe nunca. Las entradas que le
-  faltan van al final, y solo cuando usas el comando.
+- **Cualquier otro archivo `.bib`** no se reescribe nunca. Las entradas que
+  le faltan van al final, y solo cuando se usa el comando.
 
-Una misma clave puede existir en dos bibliotecas. El archivo anota de cuál
-elegiste la obra, para no confundirlas después.
+Una misma clave puede existir en dos bibliotecas. El archivo anota de
+cuál se eligió la obra, para no confundirlas después.
 
 ### Referencias con formato
 
-`zotero-cite-insert-reference` y `zotero-cite-insert-bibliography` le piden a
-Zotero las referencias en el estilo CSL de `zotero-cite-style`
-(`chicago-author-date`, si no lo cambias), con las cursivas en la sintaxis del
-documento. En XML, la bibliografía es un `<listBibl>` en el que cada `<bibl>`
-lleva el `xml:id` al que apuntan las citas. Una clave que no sirve como
-`xml:id` se cambia: `Kant:1992` da `Kant_1992`.
+`zotero-cite-insert-reference` y `zotero-cite-insert-bibliography` le piden
+a Zotero las referencias en el estilo CSL de `zotero-cite-style`
+(`chicago-author-date`, si no se cambia), con las cursivas en la sintaxis
+del documento. En XML, la bibliografía es un `<listBibl>` en el que cada
+`<bibl>` lleva el `xml:id` al que apuntan las citas. Una clave que no sirve
+como `xml:id` se cambia: `Kant:1992` da `Kant_1992`.
 
-Zotero escribe las referencias en su propio idioma; para otro, pon por
+Zotero escribe las referencias en su propio idioma; para otro, ponga por
 ejemplo `"es-ES"` en `zotero-cite-locale`. Cada referencia se compone por
 separado, de modo que los estilos numéricos pierden los números.
 
@@ -264,11 +266,11 @@ separado, de modo que los estilos numéricos pierden los números.
 
 - En Zotero se busca por autor, título, año y clave. El título de la revista
   o del libro ayuda a acotar una búsqueda, pero no basta por sí solo.
-- Para abrir los PDF de una biblioteca de grupo, Zotero tiene que permitirlo:
-  en su configuración, en la sección de opciones avanzadas, la casilla que en
-  inglés dice “Allow other applications on this computer to communicate with
-  Zotero”. Sin ella, `zotero-cite-open` muestra la obra en Zotero. Los PDF de
-  tu propia biblioteca se abren en cualquier caso.
+- Para abrir los PDF de una biblioteca de grupo, Zotero tiene que
+  permitirlo: en su configuración, en la sección de opciones avanzadas, la
+  casilla que en inglés dice “Allow other applications on this computer to
+  communicate with Zotero”. Sin ella, `zotero-cite-open` muestra la obra en
+  Zotero. Los PDF de la biblioteca personal se abren en cualquier caso.
 - Las citas no quedan enlazadas con Zotero, como las de un procesador de
   texto: les dan formato LaTeX, Org o Pandoc al exportar el documento.
 
@@ -298,9 +300,9 @@ firmado: [10.5281/zenodo.25813354](https://doi.org/10.5281/zenodo.25813354)
 
 Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
 
-Este programa es software libre: puedes redistribuirlo y modificarlo según los
-términos de la Licencia Pública General de GNU publicada por la Free Software
-Foundation, en su versión 3 o, si lo prefieres, en cualquier versión
+Este programa es software libre: puede redistribuirlo y modificarlo según
+los términos de la Licencia Pública General de GNU publicada por la Free
+Software Foundation, en su versión 3 o, si lo prefiere, en cualquier versión
 posterior.
 
 Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA, ni

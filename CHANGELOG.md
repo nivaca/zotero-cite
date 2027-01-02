@@ -3,8 +3,10 @@
 All notable changes to zotero-cite. The releases are on
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
-## Unreleased
+## 0.2.7 — 2027-01-01
 
+- The documentation was revised, in English and in Spanish: plainer wording,
+  no contractions, and curly quotes in the Spanish.
 - Each version is also deposited on Zenodo, with a DOI (`tools/zenodo.py`,
   called at the end by `tools/release.py`; `--no-zenodo` leaves it out). 0.2.6
   is the first one there: 10.5281/zenodo.25813354 always leads to the newest.
@@ -30,9 +32,9 @@ All notable changes to zotero-cite. The releases are on
   not closed, no longer stop Emacs for seconds or minutes on saving. A note of
   more than 2000 characters is not read as part of a citation.
 - The text that comes from a library is escaped better, since in a group any
-  member can write it. In LaTeX and Markdown a web address cannot end early; in
-  Markdown `<`, `$` and `@` are escaped; in Org, what would be a link, code or a
-  macro is cut with an invisible character.
+  member can write it. In LaTeX and Markdown a web address cannot end early;
+  in Markdown `<`, `$` and `@` are escaped; in Org, what would be a link,
+  code or a macro is cut with an invisible character.
 - A citation key with characters that would end the citation is refused.
 - The READMEs say what to know on a computer shared by several users.
 

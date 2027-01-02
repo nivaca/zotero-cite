@@ -1,4 +1,4 @@
-\newcommand*{\version}{0.2.6}
+\newcommand*{\version}{0.2.7}
 
 \documentclass[12pt,
               article,
@@ -147,15 +147,15 @@
 
 \noindent
 \index{Zotero}\index{Better BibTeX}%
-\texttt{zotero-cite} busca en tus bibliotecas de Zotero desde Emacs, mientras
-escribes, e inserta la cita en la sintaxis del documento: LaTeX, con biblatex
+\texttt{zotero-cite} busca en las bibliotecas de Zotero desde Emacs, mientras
+se escribe, e inserta la cita en la sintaxis del documento: LaTeX, con biblatex
 o natbib; Org; Markdown, como lo lee Pandoc; o XML, en TEI. Hace en Emacs lo
 que el complemento de Zotero hace en un procesador de texto: buscar una obra y
 citarla sin salir de lo que se está escribiendo. Tiene cuatro partes:
 
 \begin{itemize}
 \item las citas: buscarlas, insertarlas, cambiarlas y quitarlas, y completar
-  las claves a medida que escribes (sección~\ref{sec:citing});
+  las claves a medida que se escribe (sección~\ref{sec:citing});
 \item las plantillas que citan, con el paquete Tempel
   (sección~\ref{sec:templates});
 \item el archivo \texttt{.bib} del documento, que se hace con los datos de
@@ -180,7 +180,7 @@ depende de este paquete ni de Zotero.
 Las teclas se escriben como las escribe Emacs: \key{C-c} es \key{Ctrl+C},
 \key{M-x} es \key{Alt+X}, \key{RET} es \key{Intro}, y \key{C-c b i} quiere
 decir \key{Ctrl+C}, luego \key{B} y luego \key{I}. Los comandos del paquete
-van detrás de un prefijo que eliges tú; aquí se usa \key{C-c b}, el de la
+van detrás de un prefijo que usted elige; aquí se usa \key{C-c b}, el de la
 configuración de la sección~\ref{sec:straight}. \key{C-u} antes de una tecla
 es el argumento de prefijo, que en este paquete suele significar
 \enquote{pregúntame más}. Los nombres de archivos, comandos, opciones y
@@ -226,15 +226,15 @@ detalles, con autores y direcciones, están en
 
 \noindent
 \index{Vertico}\index{Corfu}%
-Con Vertico, o con otro paquete que muestre los candidatos mientras escribes,
+Con Vertico, o con otro paquete que muestre los candidatos mientras se escribe,
 las obras aparecen enseguida; con el minibuffer normal aparecen al pulsar
 \key{TAB}. Corfu hace lo mismo con las claves que se completan en el texto.
 
 \subsection{Better BibTeX}
 
 \index{Better BibTeX!instalar}\index{clave de cita}%
-Descarga el archivo \texttt{.xpi} de
-\url{https://retorque.re/zotero-better-bibtex/} y ve en Zotero a
+Descargue el archivo \texttt{.xpi} de
+\url{https://retorque.re/zotero-better-bibtex/} y vaya en Zotero a
 \menu{Tools\then Plugins}, al botón del engranaje, y a \menu{Install Plugin
 From File}. Cuando Zotero vuelva a abrirse, cada obra tendrá una clave de cita,
 como \texttt{Nash1960}. La forma de las claves se decide en los ajustes de
@@ -258,19 +258,19 @@ Es la manera que uso yo. En el archivo de inicio:
 \index{zotero-cite-map}\index{zotero-cite-mode}%
 La línea que tiene una tecla fija el prefijo de todos los comandos; sirve
 cualquier otra que esté libre. La última activa \el{zotero-cite-mode} en los
-documentos donde citas. Los comandos no necesitan ese modo, que añade tres
+documentos donde usted cita. Los comandos no necesitan ese modo, que añade tres
 cosas: el completado de las claves (sección~\ref{sec:completion}), las
 plantillas (sección~\ref{sec:templates}) y el archivo \texttt{.bib} que se
 completa al guardar (sección~\ref{sec:bib}).
 
-Si usas los modos de \LaTeX{} que trae Emacs, y no AUCTeX, escribe
+Si usa los modos de \LaTeX{} que trae Emacs, y no AUCTeX, escriba
 \texttt{latex-mode} en lugar de \texttt{LaTeX-mode}.
 
 \subsection{A mano}
 
 \index{zip}\index{load-path}%
-Descarga el \texttt{.zip} de una versión, descomprímelo en una carpeta tuya y
-pon esto en el archivo de inicio:
+Descargue el \texttt{.zip} de una versión, descomprímalo en una carpeta propia y
+ponga esto en el archivo de inicio:
 
 \begin{verbatim}
 (add-to-list 'load-path "~/ruta/a/zotero-cite")
@@ -284,7 +284,7 @@ pon esto en el archivo de inicio:
 \label{sec:check}
 
 \index{zotero-cite-check}%
-Con Zotero abierto, pulsa \key{C-c b ?} (\el{zotero-cite-check}). En el área de
+Con Zotero abierto, pulse \key{C-c b ?} (\el{zotero-cite-check}). En el área de
 eco aparece algo así:
 
 \begin{verbatim}
@@ -294,7 +294,7 @@ syntax here: latex; .bib file: ~/tesis/refs.bib
 
 \noindent
 Son las versiones, las bibliotecas, la sintaxis de este documento y su archivo
-\texttt{.bib}. Si dice otra cosa, mira la sección~\ref{sec:trouble}.
+\texttt{.bib}. Si dice otra cosa, vea la sección~\ref{sec:trouble}.
 
 \subsection{Comprobar las firmas de una versión}
 
@@ -317,16 +317,16 @@ versiones en git.
 
 \index{actualizar}\index{quitar}%
 Con straight.el, \key{M-x} \el{straight-pull-package}\texttt{ RET
-zotero-cite}, y reiniciar Emacs. A mano, descomprime la versión nueva en el
-lugar de la anterior. Para quitarlo, borra sus líneas del archivo de inicio.
-Tus documentos y tus archivos \texttt{.bib} se quedan como están.
+zotero-cite}, y reiniciar Emacs. A mano, descomprima la versión nueva en el
+lugar de la anterior. Para quitarlo, borre sus líneas del archivo de inicio.
+Los documentos y sus archivos \texttt{.bib} se quedan como están.
 
 % ==================================================================
 \section{Primeros pasos}
 \label{sec:first}
 
 \index{primeros pasos}%
-Abre Zotero, y en Emacs un archivo nuevo, \texttt{ensayo.tex}, con esto:
+Abra Zotero, y en Emacs un archivo nuevo, \texttt{ensayo.tex}, con esto:
 
 \begin{verbatim}
 \documentclass{article}
@@ -341,16 +341,16 @@ La distinción ha sido puesta en duda .
 \end{verbatim}
 
 \begin{enumerate}
-\item Pon el cursor antes del punto y pulsa \key{C-c b i}.
-\item Escribe una palabra del autor o del título de alguna obra que tengas en
-  Zotero, por ejemplo \texttt{quine}. Si salen muchas, añade otra palabra:
-  \texttt{quine dogmas}, o \texttt{quine 1951}. Elige la obra y pulsa
+\item Ponga el cursor antes del punto y pulse \key{C-c b i}.
+\item Escriba una palabra del autor o del título de alguna obra que tenga en
+  Zotero, por ejemplo \texttt{quine}. Si salen muchas, añada otra palabra:
+  \texttt{quine dogmas}, o \texttt{quine 1951}. Elija la obra y pulse
   \key{RET}.
-\item Escribe las páginas, \texttt{20-23}, o nada, y pulsa \key{RET}. En el
+\item Escriba las páginas, \texttt{20-23}, o nada, y pulse \key{RET}. En el
   texto queda \verb|\cite[20--23]{Quine1951}|.
-\item Pulsa \key{C-c b b}. Junto al documento aparece \texttt{ensayo.bib}, con
+\item Pulse \key{C-c b b}. Junto al documento aparece \texttt{ensayo.bib}, con
   la entrada de esa obra.
-\item Cita otra obra y guarda el documento. Si \el{zotero-cite-mode} está
+\item Cite otra obra y guarde el documento. Si \el{zotero-cite-mode} está
   activo, su entrada llega sola a \texttt{ensayo.bib}.
 \end{enumerate}
 
@@ -371,16 +371,16 @@ pasos son los mismos, y solo cambian las primeras líneas
 \label{sec:search}
 
 \index{buscar}\index{zotero-cite-insert}\index{tildes}%
-\key{C-c b i} (\el{zotero-cite-insert}) pregunta por una obra. Escribe palabras
+\key{C-c b i} (\el{zotero-cite-insert}) pregunta por una obra. Escriba palabras
 del autor, del título o del año, en cualquier orden, o la clave de la cita. Ni
 las mayúsculas ni las tildes cuentan: \texttt{ciceron} encuentra
 \emph{Cicerón}. Aparecen las obras que tienen todas las palabras; primero la
 que tenga exactamente esa clave, y luego aquellas cuyo primer autor empiece por
-lo que escribiste. Cada línea muestra los autores y el año, el título y, a la
+lo escrito. Cada línea muestra los autores y el año, el título y, a la
 derecha, la clave, la revista o el libro, y la biblioteca.
 
 \index{obras, ultimas citadas@obras, últimas citadas}%
-Antes de que escribas nada se ofrecen las últimas obras citadas en esta sesión.
+Antes de que escriba nada se ofrecen las últimas obras citadas en esta sesión.
 Las palabras del título de la revista o del libro ayudan a acotar la búsqueda,
 pero al menos una tiene que ser del autor, del título, del año o de la clave,
 porque Zotero no busca en lo demás.
@@ -395,7 +395,7 @@ sintaxis recibe lo que espera:
 \begin{center}
 \begin{tabular}{@{}lll@{}}
 \toprule
-Escribes & LaTeX & Org y Markdown\\
+Se escribe & LaTeX & Org y Markdown\\
 \midrule
 \texttt{12} & \texttt{[12]} & \texttt{p. 12}\\
 \texttt{12-15} & \texttt{[12-{}-15]} & \texttt{pp. 12-15}\\
@@ -410,8 +410,8 @@ Escribes & LaTeX & Org y Markdown\\
 \noindent
 Lo que no empieza por números de página queda tal cual, así que los folios
 (\texttt{fol. 12r}), los números de Bekker y los capítulos no corren peligro.
-Si no escribes nada, la cita va sin páginas. Para que no vuelva a preguntarlo,
-pon \el{zotero-cite-ask-pages} en \texttt{nil} (sección~\ref{sec:opt-pages}).
+Si no escribe nada, la cita va sin páginas. Para que no vuelva a preguntarlo,
+ponga \el{zotero-cite-ask-pages} en \texttt{nil} (sección~\ref{sec:opt-pages}).
 
 \subsection{Varias obras, y el texto previo}
 \label{sec:several}
@@ -435,7 +435,7 @@ Antes & Después de añadir \texttt{B}, p.~12\\
 \noindent
 \key{C-u C-c b i} lo pregunta todo de una vez: en LaTeX, el comando; después,
 para cada obra, el texto previo (\enquote{véase}) y las páginas. Sigue pidiendo
-obras hasta que respondas con una vacía o elijas
+obras hasta que responda con una vacía o elija
 \texttt{[Finish the citation]}.
 
 \subsection{Cambiar y quitar}
@@ -443,9 +443,9 @@ obras hasta que respondas con una vacía o elijas
 \index{zotero-cite-edit}\index{zotero-cite-remove}%
 \key{C-c b e} (\el{zotero-cite-edit}) vuelve a preguntar por el texto previo y
 las páginas de la obra donde está el cursor, con lo que hay ahora listo para
-corregirlo; si lo borras, desaparece de la cita. \key{C-c b k}
+corregirlo; si lo borra, desaparece de la cita. \key{C-c b k}
 (\el{zotero-cite-remove}) saca de su cita la obra donde está el cursor y, si era
-la única, borra la cita. Cuando hay varias, pon el cursor en la clave de la que
+la única, borra la cita. Cuando hay varias, ponga el cursor en la clave de la que
 te interese. En XML estos dos comandos no sirven: allí se corrige el texto
 mismo.
 
@@ -454,14 +454,14 @@ mismo.
 
 \index{zotero-cite-pick}\index{ventana de citas de Zotero}%
 \key{C-c b p} (\el{zotero-cite-pick}) abre la ventana que Zotero muestra en un
-procesador de texto. Busca en ella y elige una obra con \key{Intro}:
+procesador de texto. Busque en ella y elija una obra con \key{Intro}:
 
 \begin{center}
 \includegraphics[width=0.85\linewidth]{img/pick-search.png}
 \end{center}
 
 \noindent
-Después escribe las páginas, y busca más obras si quieres. Cuando ya no queda
+Después escriba las páginas, y busque más obras si quiere. Cuando ya no queda
 nada por elegir, \key{Intro} acepta la cita:
 
 \begin{center}
@@ -470,7 +470,7 @@ nada por elegir, \key{Intro} acepta la cita:
 
 \noindent
 La cita queda donde estaba el cursor al llamar el comando, en la sintaxis del
-documento; mientras tanto puedes seguir usando Emacs. El texto compuesto que
+documento; mientras tanto puede seguir usando Emacs. El texto compuesto que
 aparece debajo de las obras es solo la vista previa de Zotero.
 
 \index{zotero-cite-insert-selected}%
@@ -485,7 +485,7 @@ pregunta por sus páginas.
 Con \el{zotero-cite-mode} activo, \key{C-M-i} (\el{completion-at-point})
 completa la clave dentro de una cita: después de \verb|\cite{|, de
 \texttt{[cite:@} o, en Markdown, de \texttt{@}. Con Corfu y su modo automático
-ocurre a medida que escribes. La búsqueda es la de la
+ocurre a medida que se escribe. La búsqueda es la de la
 sección~\ref{sec:search}, así que \verb|\cite{aquinas| ofrece también las obras
 que tienen esa palabra en el título:
 
@@ -525,13 +525,13 @@ Para usar otra está \el{zotero-cite-syntax} (sección~\ref{sec:opt-syntax}).
 
 \index{LaTeX}\index{biblatex}\index{natbib}\index{cite (comando de LaTeX)}%
 El comando de una cita nueva es \lcmd{cite}, o \lcmd{citep} si el documento carga
-natbib. \el{zotero-cite-latex-command} pone otro, para todos tus documentos o
+natbib. \el{zotero-cite-latex-command} pone otro, para todos los documentos o
 para uno solo (sección~\ref{sec:opt-latex}).
 
 Cuando varias obras llevan páginas propias, biblatex pide el plural del
 comando, y así se escribe: \verb|\cites[3]{A}[12]{B}|. natbib no tiene
 plurales, y recibe un comando detrás de otro. Si el documento no usa ni
-biblatex ni natbib, evita las páginas en una cita de varias obras: LaTeX a
+biblatex ni natbib, evite las páginas en una cita de varias obras: LaTeX a
 secas no conoce \lcmd{cites}.
 
 Las citas hechas con cualquier otro comando que tenga \texttt{cite} en el nombre
@@ -542,7 +542,7 @@ conservan su comando.
 
 \index{Org}%
 Las citas son las del propio Org, desde su versión 9.5. Si una cita tiene
-estilo, lo conserva cuando la cambias (\texttt{[cite/t:@Nash1960]}). Los
+estilo, lo conserva al cambiarla (\texttt{[cite/t:@Nash1960]}). Los
 caracteres \texttt{[}, \texttt{]}, \texttt{;} y \texttt{@} no pueden ir en el
 texto previo ni en las páginas, porque ahí significan algo para Org; el comando
 avisa y no escribe nada.
@@ -623,7 +623,7 @@ instalado y \el{zotero-cite-mode} está activo, una plantilla puede citar.
 
 \index{zotero-cite-insert-template}\index{ztext}\index{zfoot}\index{zname}\index{zquote}%
 \key{C-c b t} (\el{zotero-cite-insert-template}) ofrece las plantillas que
-citan, pregunta por la obra y las páginas, e inserta la que elijas. El paquete
+citan, pregunta por la obra y las páginas, e inserta la que se elija. El paquete
 trae cuatro:
 
 \begin{center}
@@ -642,18 +642,18 @@ Nombre & Sintaxis & Qué escribe\\
 
 \noindent
 \index{cita textual}\index{region@región}%
-Para \texttt{zquote}, selecciona antes la cita textual. En un documento TEI, la
+Para \texttt{zquote}, seleccione antes la cita textual. En un documento TEI, la
 frase seleccionada queda dentro de un \texttt{<cit>}:
 
 \begin{center}
 \includegraphics[width=\linewidth]{img/quote.png}
 \end{center}
 
-\subsection{Las tuyas}
+\subsection{Las propias}
 \label{sec:own-templates}
 
 \index{tempel-path}\index{zotero (elemento de Tempel)}%
-En tu archivo de plantillas (el de \el{tempel-path}), usa el elemento
+En su archivo de plantillas (el de \el{tempel-path}), use el elemento
 \texttt{(zotero CAMPO)}:
 
 \begin{verbatim}
@@ -699,15 +699,15 @@ sintaxis reserva, como \texttt{\&} en LaTeX, se escapa.
 \subsection{Por su nombre}
 
 \index{tempel-expand}%
-También se expanden por su nombre, como cualquier plantilla de Tempel: escribe
-\texttt{zquote} y llama a \el{tempel-expand}. En ese caso las preguntas llegan
-cuando parte del texto ya está puesta, y si cancelas tienes que deshacer para
+También se expanden por su nombre, como cualquier plantilla de Tempel: escriba
+\texttt{zquote} y llame a \el{tempel-expand}. En ese caso las preguntas llegan
+cuando parte del texto ya está puesta, y si cancela tiene que deshacer para
 quitarla. \key{C-c b t} pregunta antes, y no deja restos.
 
 \subsection{Una plantilla para todas las citas}
 
 \index{zotero-cite-insert-with}%
-Para que \key{C-c b i} escriba las citas nuevas con una plantilla tuya, ponla en
+Para que \key{C-c b i} escriba las citas nuevas con una plantilla suya, póngala en
 \el{zotero-cite-insert-with}, en la sintaxis que corresponda:
 
 \begin{verbatim}
@@ -749,7 +749,7 @@ AUCTeX.
 \key{C-c b b} (\el{zotero-cite-update-bib}) trae de Zotero las entradas de todas
 las obras citadas en el documento, incluidas las de \lcmd{nocite}, y dice cuántas
 son nuevas y qué claves no están en Zotero. Si el documento no declara ningún
-archivo, pregunta cuál usar; la declaración tienes que añadirla tú.
+archivo, pregunta cuál usar; la declaración la tiene que añadir usted.
 
 Lo que pasa con el archivo depende de quién lo hizo:
 
@@ -758,10 +758,10 @@ Lo que pasa con el archivo depende de quién lo hizo:
   escribe de nuevo cada vez, con las entradas recién traídas de Zotero, y
   conserva las demás que tuviera, porque puede que otros capítulos las citen.
   Con \key{C-u} deja solo las que cita este documento. Una entrada que ya no
-  esté en Zotero se queda como estaba. No corrijas a mano este archivo: los
+  esté en Zotero se queda como estaba. No corrija a mano este archivo: los
   cambios se pierden.
 \item[Cualquier otro archivo \texttt{.bib}] no se reescribe nunca. Las entradas
-  que le faltan van al final, y solo cuando usas el comando.
+  que le faltan van al final, y solo cuando se usa el comando.
 \end{description}
 
 \subsection{Al guardar}
@@ -778,7 +778,7 @@ se hace.
 \index{bibliotecas!misma clave en dos}%
 Una clave puede existir en dos bibliotecas para dos obras distintas. El archivo
 anota en un comentario de qué biblioteca salió cada entrada, \texttt{\% Zotero
-library: Seminar}, y así la obra que elegiste no se confunde con la otra en una
+library: Seminar}, y así la obra elegida no se confunde con la otra en una
 sesión posterior.
 
 % ==================================================================
@@ -805,7 +805,7 @@ instalado en Zotero; con \key{C-u}, el comando pregunta por otro.
 todas las obras citadas en el documento, por orden alfabético. En XML forman un
 \texttt{<listBibl>}, donde cada \texttt{<bibl>} lleva el \texttt{xml:id} al que
 apuntan las citas. El resultado es texto corriente: si después citas más obras,
-bórralo e insértalo otra vez.
+bórrelo e insértelo otra vez.
 
 \index{estilos numéricos}\index{idioma de las referencias}%
 Cada referencia se compone por separado, de modo que los estilos numéricos
@@ -820,7 +820,7 @@ siendo su propia bibliografía, hecha a partir del archivo \texttt{.bib}.
 \index{zotero-cite-show}\index{zotero-cite-open}\index{PDF}%
 Con el cursor en una cita, \key{C-c b z} (\el{zotero-cite-show}) muestra la obra
 en Zotero, y \key{C-c b o} (\el{zotero-cite-open}) abre su PDF. Fuera de una
-cita, los dos preguntan por una obra. Si la obra tiene varios PDF, eliges uno;
+cita, los dos preguntan por una obra. Si la obra tiene varios PDF, se elige uno;
 si no tiene ninguno, valen sus otros archivos, y cuando no hay archivos la obra
 se muestra en Zotero.
 
@@ -832,7 +832,7 @@ El PDF se abre en Zotero, o en Emacs si \el{zotero-cite-open-in} es
 Para los PDF de una biblioteca de grupo hace falta el permiso de Zotero: en sus
 ajustes, en \menu{Advanced}, la casilla \menu{Allow other applications on this
 computer to communicate with Zotero}. Sin él, la obra se muestra en Zotero. Los
-PDF de tu propia biblioteca se abren en cualquier caso.
+PDF de la biblioteca personal se abren en cualquier caso.
 
 % ==================================================================
 \section{Todas las opciones}
@@ -872,9 +872,8 @@ ya que un documento puede venir de otra persona.
 \label{sec:opt-libraries}
 \index{zotero-cite-libraries}%
 Los nombres de las bibliotecas que se usan, la preferida primero. Por omisión,
-\texttt{nil}, todas. La tuya suele llamarse \texttt{"My Library"}, y las otras
-son tus grupos. Cuando una clave existe en varias, gana la primera, a menos que
-hayas elegido la obra de otra.
+\texttt{nil}, todas. La personal suele llamarse \texttt{"My Library"}, y las otras son los grupos. Cuando una clave existe en varias, gana la primera, a menos que
+se haya elegido la obra de otra.
 
 \subsection{\texttt{zotero-cite-ask-pages}}
 \label{sec:opt-pages}
@@ -910,13 +909,13 @@ sección~\ref{sec:xml}.
 \index{zotero-cite-xml-key-regexp}%
 La expresión regular que encuentra las citas de un documento XML; su primer
 grupo es la clave. Por omisión toma todos los \texttt{target="\#\ldots"}.
-Cámbiala si tu plantilla escribe la clave de otra manera. Lo que encuentre y no
+Cámbiela si su plantilla escribe la clave de otra manera. Lo que encuentre y no
 sea una obra de Zotero no se tiene en cuenta.
 
 \subsection{\texttt{zotero-cite-templates}}
 \index{zotero-cite-templates}%
 Las plantillas ya hechas de la sección~\ref{sec:templates}, para cada sintaxis,
-escritas como en el archivo de Tempel. Si una tuya tiene el mismo nombre, va
+escritas como en el archivo de Tempel. Si una propia tiene el mismo nombre, va
 primero.
 
 \subsection{\texttt{zotero-cite-insert-with}}
@@ -957,7 +956,7 @@ Dónde se abren los PDF: \texttt{zotero}, lo normal, o \texttt{emacs}.
 El programa que abre los enlaces \texttt{zotero://}, llamado como
 \texttt{PROGRAMA -url ENLACE}. Por omisión, \texttt{nil}: \texttt{zotero}, si
 está en el \texttt{PATH}, o lo que el sistema use para abrir enlaces. Hay que
-indicarlo si descomprimiste Zotero en una carpeta tuya.
+indicarlo si descomprimió Zotero en una carpeta propia.
 
 \subsection{\texttt{zotero-cite-port}}
 \index{zotero-cite-port}%
@@ -1012,9 +1011,9 @@ tecla propia: \verb|(keymap-global-set "C-c z" #'zotero-cite-insert)|.
 
 \index{privacidad}\index{seguridad}\index{Zotero!solo se lee}%
 El paquete habla solo con Zotero, en este computador, en la dirección
-\texttt{127.0.0.1}; nunca usa internet. Tus bibliotecas solo se leen: puede
+\texttt{127.0.0.1}; nunca usa internet. Las bibliotecas solo se leen: puede
 llamar a seis funciones de Better BibTeX, todas de lectura, y rechaza cualquier
-otra. Escribe únicamente en el documento y en su archivo \texttt{.bib}. Si abres
+otra. Escribe únicamente en el documento y en su archivo \texttt{.bib}. Si abre
 un PDF en Zotero, es Zotero quien recuerda la página.
 
 \index{documentos ajenos}%
@@ -1024,19 +1023,19 @@ miembro escribe títulos y claves. Por eso:
 \begin{itemize}
 \item se rechaza el archivo \texttt{.bib} que el documento declare en otro
   computador (\texttt{/ssh:\ldots}), salvo que el documento también esté allí.
-  Para usar uno, indícalo en \el{zotero-cite-bib-file};
+  Para usar uno, indíquelo en \el{zotero-cite-bib-file};
 \item solo se leen como \texttt{.bib}, o se abren en Emacs, archivos regulares;
 \item el texto de las obras se escapa en cada sintaxis. En Org, que no tiene
   carácter de escape, un carácter invisible corta lo que sería un enlace,
-  código o una macro; lo notarás en un título como \texttt{palabra:palabra} si
-  pasas el cursor por encima;
+  código o una macro; lo notará en un título como \texttt{palabra:palabra} si
+  pasa el cursor por encima;
 \item se rechaza una clave que cerraría la cita.
 \end{itemize}
 
 \noindent
 \index{computador compartido}%
 En un computador que varias personas usan a la vez, cualquiera puede ocupar el
-puerto de Zotero antes de que este arranque; recibiría entonces tus búsquedas y
+puerto de Zotero antes de que este arranque; recibiría entonces las búsquedas y
 las respondería. Zotero no pide ahí ninguna contraseña, así que conviene abrirlo
 antes de buscar.
 
@@ -1047,34 +1046,32 @@ antes de buscar.
 \index{problemas}\index{mensajes de error}%
 \begin{description}
 \item[\normalfont\enquote{\texttt{Zotero does not answer (port 23119); is it
-  running?}}] Abre Zotero. Si ya está abierto, mira que su puerto sea el de
+  running?}}] Abra Zotero. Si ya está abierto, compruebe que su puerto sea el de
   \el{zotero-cite-port}.
 \item[\normalfont\enquote{\texttt{Zotero is running, but without the Better
-  BibTeX add-on}}] Instala el complemento, o actívalo en Zotero, y reinicia
-  Zotero (sección~\ref{sec:needs}).
+  BibTeX add-on}}] Instale el complemento, o actívelo en Zotero, y reinicie Zotero (sección~\ref{sec:needs}).
 \item[\normalfont\enquote{\texttt{Zotero did not answer in 10 seconds}}] Puede
-  que Zotero esté arrancando o sincronizando: prueba otra vez. Si ocurre a
-  menudo, sube \el{zotero-cite-timeout}.
+  que Zotero esté arrancando o sincronizando: pruebe otra vez. Si ocurre a
+  menudo, suba \el{zotero-cite-timeout}.
 \item[\normalfont\enquote{\texttt{None of `zotero-cite-libraries' is in
-  Zotero}}] El mensaje da los nombres que hay. Escríbelos exactamente así.
-\item[Una obra no aparece] Búscala con una sola palabra, del autor o del título.
-  Las de la revista no bastan por sí solas (sección~\ref{sec:search}). Mira
-  también \el{zotero-cite-libraries}.
+  Zotero}}] El mensaje da los nombres que hay. Escríbalos exactamente así.
+\item[Una obra no aparece] Búsquela con una sola palabra, del autor o del título.
+  Las de la revista no bastan por sí solas (sección~\ref{sec:search}). Vea también \el{zotero-cite-libraries}.
 \item[Las obras aparecen solo con \key{TAB}] Así funciona el minibuffer normal.
-  Vertico las muestra a medida que escribes.
-\item[\normalfont\enquote{\texttt{There is no citation at point}}] Pon el cursor
+  Vertico las muestra a medida que se escribe.
+\item[\normalfont\enquote{\texttt{There is no citation at point}}] Ponga el cursor
   en la cita, o justo después. En Markdown, una clave sin corchetes no basta
   para cambiar sus páginas.
 \item[\normalfont\enquote{\texttt{The character “;” cannot be used inside a
-  citation here}}] Org y Pandoc lo tomarían por el final de la obra. Escribe el
+  citation here}}] Org y Pandoc lo tomarían por el final de la obra. Escriba el
   texto de otra manera.
 \item[\normalfont\enquote{\texttt{The key “\ldots” has characters that cannot go
-  in a citation here}}] Cambia en Zotero la clave de esa obra.
+  in a citation here}}] Cambie en Zotero la clave de esa obra.
 \item[\normalfont\enquote{\texttt{not in Zotero: \ldots}}] Esas claves están
   citadas, pero ninguna obra las tiene. Quizá la clave cambió en Zotero, o está
   mal escrita, o su biblioteca no está en \el{zotero-cite-libraries}.
 \item[\normalfont\enquote{\texttt{refs.bib has unsaved changes}}] El archivo está
-  abierto en otro buffer. Guárdalo o descarta los cambios, y prueba otra vez.
+  abierto en otro buffer. Guárdelo o descarte los cambios, y pruebe otra vez.
 \item[\normalfont\enquote{\texttt{Only .bib files can be made}}] El documento
   declara un archivo de otra clase, como CSL JSON, que el paquete no hace.
 \item[\normalfont\enquote{\texttt{The document declares a file in another
@@ -1084,17 +1081,16 @@ antes de buscar.
 \item[Biber o BibTeX se quejan de las entradas] Son de la otra clase: la
   declaración decide cuál se hace (sección~\ref{sec:declare}).
 \item[\normalfont\enquote{\texttt{Zotero gave no reference; is the style “\ldots”
-  installed?}}] Instala el estilo en Zotero, en sus ajustes, en \menu{Cite}, o
-  corrige \el{zotero-cite-style}.
+  installed?}}] Instale el estilo en Zotero, en sus ajustes, en \menu{Cite}, o corrija \el{zotero-cite-style}.
 \item[\normalfont\enquote{\texttt{Tempel is not installed}}] Lo necesitan las
   plantillas; lo demás funciona sin él.
 \item[\normalfont\enquote{\texttt{Zotero does not tell the files of groups}}]
-  Permítelo en los ajustes de Zotero (sección~\ref{sec:opening}).
+  Permítalo en los ajustes de Zotero (sección~\ref{sec:opening}).
 \end{description}
 
 \noindent
 Dos cosas más. Las citas no quedan enlazadas con Zotero, como las de un
-procesador de texto: si cambias allí la clave de una obra, hay que cambiarla
+procesador de texto: si cambia allí la clave de una obra, hay que cambiarla
 también en los documentos que la citan. Y en macOS y Windows el paquete debería
 funcionar, pero solo se ha probado en Linux.
 

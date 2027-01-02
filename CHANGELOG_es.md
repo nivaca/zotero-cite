@@ -3,11 +3,14 @@
 Los cambios notables de zotero-cite. Las versiones están en
 [GitHub](https://github.com/nivaca/zotero-cite/releases).
 
-## Sin publicar
+## 0.2.7 — 2027-01-01
 
-- Cada versión se deposita también en Zenodo, con un DOI (`tools/zenodo.py`, que
-  `tools/release.py` llama al final; `--no-zenodo` lo omite). La primera es la
-  0.2.6: 10.5281/zenodo.25813354 lleva siempre a la más nueva.
+- La documentación, revisada en español y en inglés: redacción más llana, y
+  comillas “ ” en español.
+- Los documentos en español tratan de usted a quien los lee.
+- Cada versión se deposita también en Zenodo, con un DOI (`tools/zenodo.py`,
+  que `tools/release.py` llama al final; `--no-zenodo` lo omite). La primera
+  es la 0.2.6: 10.5281/zenodo.25813354 lleva siempre a la más nueva.
 
 ## 0.2.6 — 2026-12-30
 
@@ -31,11 +34,11 @@ Los cambios notables de zotero-cite. Las versiones están en
 - Los documentos con miles de citas en una línea, o de corchetes sin cerrar, ya
   no detienen a Emacs segundos o minutos al guardar. Una nota de más de 2000
   caracteres no se lee como parte de la cita.
-- El texto que viene de una biblioteca se escapa mejor, porque en un grupo puede
-  escribirlo cualquier miembro. En LaTeX y Markdown una dirección web ya no
-  puede cerrarse antes de tiempo; en Markdown se escapan `<`, `$` y `@`; en Org,
-  lo que sería un enlace, código o una macro se corta con un carácter
-  invisible.
+- El texto que viene de una biblioteca se escapa mejor, porque en un grupo
+  puede escribirlo cualquier miembro. En LaTeX y Markdown una dirección web
+  ya no puede cerrarse antes de tiempo; en Markdown se escapan `<`, `$` y
+  `@`; en Org, lo que sería un enlace, código o una macro se corta con un
+  carácter invisible.
 - Se rechaza una clave con caracteres que cerrarían la cita.
 - Los README explican qué tener en cuenta en un computador compartido.
 
@@ -86,8 +89,7 @@ Los cambios notables de zotero-cite. Las versiones están en
   referencias con formato (`-insert-reference`, `-insert-bibliography`); el
   archivo `.bib` del documento (`-update-bib`, y `zotero-cite-mode` al
   guardar); y las obras abiertas en Zotero (`-open`, `-show`). Probado con
-  Zotero 10 y 11, con los intervalos, las fechas aproximadas y los años
-  a. C. de este. Los PDF se abren en Zotero o en Emacs
-  (`zotero-cite-open-in`).
+  Zotero 10 y 11, con los intervalos, las fechas aproximadas y los años a.
+  C. de este. Los PDF se abren en Zotero o en Emacs (`zotero-cite-open-in`).
   `zotero-cite-mode` completa las claves dentro de una cita, y
   `zotero-cite-insert-selected` cita lo que esté seleccionado en Zotero.
